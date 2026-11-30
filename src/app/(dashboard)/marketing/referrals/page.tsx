@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   Check,
   ChevronLeft,
@@ -50,24 +51,26 @@ import {
   useReferralStats,
   useReferralUser,
   useReferralUsers,
-  useTopReferrers,
   useUnenrollReferralUser,
   useUpdateReferralProgram,
 } from "@/hooks/useReferrals";
 import {
+  displayNumber,
+  formatTzs,
   type ReferralJsonObject,
   type ReferralJsonValue,
   type ReferralProgram,
   type ReferralProgramPayload,
   type ReferralUser,
 } from "@/lib/referrals";
+import TopReferrersPage from "./top-referrers/page";
 
 const PAGE_SIZE = 50;
 const INPUT_CLASS =
   "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100";
 const LABEL_CLASS = "grid gap-1.5 text-sm font-medium text-slate-700";
 
-type ReferralSection = "programs" | "users" | "relationships" | "payments";
+type ReferralSection = "programs" | "users" | "relationships" | "payments" | "topReferrers";
 type ProgramTarget = "all" | "rider" | "driver";
 type RewardType = "fixed" | "percentage" | "commission";
 type RewardTrigger =
@@ -361,19 +364,6 @@ function displayText(
     : fallback;
 }
 
-function displayNumber(record: ReferralJsonObject, key: string) {
-  const value = record[key];
-  if (typeof value === "number") return value;
-  if (typeof value === "string" && Number.isFinite(Number(value))) {
-    return Number(value);
-  }
-  return 0;
-}
-
-function formatTzs(value: number) {
-  return `${value.toLocaleString("en-TZ")} TZS`;
-}
-
 function SectionNav({
   value,
   onChange,
@@ -387,6 +377,12 @@ function SectionNav({
     { value: "relationships", label: "Relationships" },
     { value: "payments", label: "Payments" },
   ];
+  const tabClass = (active: boolean) =>
+    `shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
+      active
+        ? "border-brand-600 text-brand-700"
+        : "border-transparent text-slate-500 hover:text-slate-800"
+    }`;
 
   return (
     <nav
@@ -399,17 +395,21 @@ function SectionNav({
           type="button"
           aria-pressed={ value === section.value }
           onClick={ () => onChange(section.value) }
-          className={ `shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${value === section.value
-            ? "border-brand-600 text-brand-700"
-            : "border-transparent text-slate-500 hover:text-slate-800"
-            }` }
+          className={ tabClass(value === section.value) }
         >
           { section.label }
         </button>
       )) }
+      <Link
+        href="/marketing/referrals/top-referrers"
+        className={ tabClass(false) }
+      >
+        Top referrers
+      </Link>
     </nav>
   );
 }
+
 
 function StatTile({
   label,
@@ -593,7 +593,6 @@ export function ReferralProgramsDashboard() {
     offset: relationshipsPage * PAGE_SIZE,
     status: relationshipStatus === "all" ? undefined : relationshipStatus,
   }, section === "relationships");
-  const topReferrersQuery = useTopReferrers(10, section === "programs");
   const paymentsQuery = usePendingReferralPayments(section === "payments");
   const userDetailQuery = useReferralUser(
     detailUserId,
@@ -629,22 +628,16 @@ export function ReferralProgramsDashboard() {
           : paymentsQuery;
   const currentUpdatedAt =
     section === "programs"
-      ? Math.max(
-        programsQuery.dataUpdatedAt,
-        statsQuery.dataUpdatedAt,
-        topReferrersQuery.dataUpdatedAt,
-      )
+      ? Math.max(programsQuery.dataUpdatedAt, statsQuery.dataUpdatedAt)
       : currentQuery.dataUpdatedAt;
   const currentIsFetching =
     currentQuery.isFetching ||
-    (section === "programs" &&
-      (statsQuery.isFetching || topReferrersQuery.isFetching));
+    (section === "programs" && statsQuery.isFetching);
 
   const refreshCurrentSection = () => {
     if (section === "programs") {
       void programsQuery.refetch();
       void statsQuery.refetch();
-      void topReferrersQuery.refetch();
     } else if (section === "users") {
       void usersQuery.refetch();
     } else if (section === "relationships") {
@@ -1358,65 +1351,6 @@ export function ReferralProgramsDashboard() {
             ) }
           </div>
 
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-            <div className="border-b border-slate-200 px-4 py-3 sm:px-5">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Top referrers
-              </h3>
-            </div>
-            { topReferrersQuery.isError ? (
-              <QueryError
-                error={ topReferrersQuery.error }
-                onRetry={ topReferrersQuery.refetch }
-              />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>Name</TableHead>
-                    <TableHead>Total referrals</TableHead>
-                    <TableHead>Successful</TableHead>
-                    <TableHead>Total earned</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  { topReferrersQuery.isPending ? (
-                    <TableRow>
-                      <TableCell colSpan={ 4 } className="py-8 text-center">
-                        Loading top referrers…
-                      </TableCell>
-                    </TableRow>
-                  ) : topReferrersQuery.data?.length ? (
-                    topReferrersQuery.data.map((referrer) => (
-                      <TableRow key={ referrer.user_id }>
-                        <TableCell className="font-medium text-slate-900">
-                          { referrer.user_name }
-                        </TableCell>
-                        <TableCell>
-                          { displayNumber(referrer, "referral_count") }
-                        </TableCell>
-                        <TableCell>
-                          { displayNumber(referrer, "successful_count") }
-                        </TableCell>
-                        <TableCell>
-                          { formatTzs(displayNumber(referrer, "total_earned")) }
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={ 4 }
-                        className="py-8 text-center text-slate-500"
-                      >
-                        No referral activity to rank yet.
-                      </TableCell>
-                    </TableRow>
-                  ) }
-                </TableBody>
-              </Table>
-            ) }
-          </section>
         </div>
       ) }
 

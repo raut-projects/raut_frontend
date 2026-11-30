@@ -34,6 +34,7 @@ const titles = {
   "/transactions": "Transactions",
   "/marketing": "Promotions",
   "/marketing/referrals": "Referrals",
+  "/marketing/referrals/top-referrers": "Top Referrers",
   "/support-tickets": "Support Tickets",
   "/analytics": "Analytics",
   "/settings": "Settings",
