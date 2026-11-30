@@ -159,7 +159,7 @@ function StatusPill({ label, tone = "slate", icon: Icon = null }) {
   return (
     <Badge
       variant="outline"
-      className={ `gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${styles.badge}` }
+      className={ `gap-1.5 font-semibold shadow-sm ${styles.badge}` }
     >
       <span className={ `size-1.5 rounded-full ${styles.dot}` } aria-hidden="true" />
       { Icon && <Icon className="size-3.5" aria-hidden="true" /> }
@@ -170,8 +170,8 @@ function StatusPill({ label, tone = "slate", icon: Icon = null }) {
 
 function InfoField({ label, value, detail = null }) {
   return (
-    <div className="min-w-0 py-2.5">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+    <div className="min-w-0 border-t border-slate-100 py-3 first:border-t-0 sm:first:border-t-0">
+      <dt className="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
         { label }
       </dt>
       <dd className="mt-1 wrap-break-words text-sm font-medium text-slate-800">
@@ -186,11 +186,11 @@ function InfoField({ label, value, detail = null }) {
 
 function Metric({ label, value, detail }) {
   return (
-    <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200/70">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+    <div className="min-w-0 bg-white px-4 py-3">
+      <p className="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
         { label }
       </p>
-      <p className="mt-1 text-lg font-semibold tracking-tight text-slate-900">
+      <p className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">
         { value }
       </p>
       { hasValue(detail) && (
@@ -202,17 +202,17 @@ function Metric({ label, value, detail }) {
 
 function EmptyState({ icon: Icon, title, description }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 px-4 py-8 text-center">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-10 text-center">
       { Icon && (
-        <Icon
-          className="mx-auto size-5 text-slate-400"
-          strokeWidth={ 1.8 }
-          aria-hidden="true"
-        />
+        <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-white text-slate-400 shadow-card ring-1 ring-slate-200">
+          <Icon className="size-5" strokeWidth={ 1.8 } aria-hidden="true" />
+        </span>
       ) }
-      <p className="mt-2 text-sm font-medium text-slate-700">{ title }</p>
+      <p className="mt-3 text-sm font-semibold text-slate-800">{ title }</p>
       { hasValue(description) && (
-        <p className="mt-1 text-xs text-slate-500">{ description }</p>
+        <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+          { description }
+        </p>
       ) }
     </div>
   );
@@ -223,7 +223,7 @@ function PhotoTile({ photo, onOpen }) {
     <button
       type="button"
       onClick={ onOpen }
-      className="group relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:h-24 sm:w-32"
+      className="group relative h-24 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 text-left shadow-sm transition-shadow hover:shadow-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:h-28"
     >
       <img
         src={ photo.url }
@@ -253,26 +253,32 @@ function DetailSection({
     <Card
       id={ id }
       aria-labelledby={ titleId }
-      className={ `gap-0 overflow-hidden rounded-xl py-0 shadow-card ring-slate-200 ${className}` }
+      className={ `gap-0 py-0 ${className}` }
     >
-      <CardHeader className="border-b border-slate-200 px-4 py-3.5 sm:px-5">
+      <CardHeader className="border-b border-slate-200 bg-slate-50/60 px-5 py-4">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2
-              id={ titleId }
-              className="flex items-center gap-2 text-sm font-semibold text-slate-900"
-            >
-              <Icon className="size-4 text-brand-600" aria-hidden="true" />
-              { title }
-            </h2>
-            { hasValue(description) && (
-              <p className="mt-1 text-xs text-slate-500">{ description }</p>
-            ) }
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200">
+              <Icon className="size-4" strokeWidth={ 1.8 } aria-hidden="true" />
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <h2
+                id={ titleId }
+                className="text-sm font-semibold tracking-[-0.01em] text-slate-900"
+              >
+                { title }
+              </h2>
+              { hasValue(description) && (
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  { description }
+                </p>
+              )}
+            </div>
           </div>
           { action && <div className="shrink-0">{ action }</div> }
         </div>
       </CardHeader>
-      <CardContent className="px-4 pt-4 pb-5 sm:px-5">{ children }</CardContent>
+      <CardContent className="px-5 pt-5 pb-6">{ children }</CardContent>
     </Card>
   );
 }
@@ -769,14 +775,24 @@ function DriverDetailsPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-350 space-y-5 pb-8">
+      <div className="mx-auto max-w-380 space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/drivers">
-              <ArrowLeft aria-hidden="true" />
-              Back to drivers
-            </Link>
-          </Button>
+          <div className="flex min-w-0 items-center gap-3">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/drivers">
+                <ArrowLeft aria-hidden="true" />
+                Back to drivers
+              </Link>
+            </Button>
+            <div className="hidden min-w-0 sm:block">
+              <p className="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
+                Drivers / Profile
+              </p>
+              <p className="truncate text-sm font-medium text-slate-700">
+                { driver.name }
+              </p>
+            </div>
+          </div>
           <RefreshIndicator
             isFetching={ isFetching }
             updatedAt={ dataUpdatedAt }
@@ -784,10 +800,10 @@ function DriverDetailsPage() {
           />
         </div>
 
-        <Card className="gap-0 overflow-hidden rounded-xl py-0 shadow-card ring-slate-200">
-          <CardContent className="px-4 pt-5 sm:px-5">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex min-w-0 items-start gap-4">
+        <Card className="gap-0 py-0 ring-slate-200">
+          <CardContent className="px-5 pt-6">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex min-w-0 items-start gap-5">
                 { hasValue(profilePhotoUrl) ? (
                   <button
                     type="button"
@@ -797,7 +813,7 @@ function DriverDetailsPage() {
                         url: profilePhotoUrl,
                       })
                     }
-                    className="group size-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    className="group size-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   >
                     <img
                       src={ profilePhotoUrl }
@@ -807,15 +823,15 @@ function DriverDetailsPage() {
                   </button>
                 ) : (
                   <div
-                    className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 ring-1 ring-slate-200"
+                    className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 shadow-sm ring-1 ring-slate-200"
                     aria-hidden="true"
                   >
-                    <UserRound className="size-8" strokeWidth={ 1.6 } />
+                    <UserRound className="size-9" strokeWidth={ 1.6 } />
                   </div>
                 ) }
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+                    <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900">
                       { driver.name }
                     </h1>
                     <StatusPill label={ statusLabel } tone={ statusTone } />
@@ -827,16 +843,16 @@ function DriverDetailsPage() {
                       />
                     ) }
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span>{ driver.isActive ? "Active account" : "Inactive account" }</span>
                     { hasValue(driver.id) && <span>ID: { displayValue(driver.id) }</span> }
                     { joinedRelative && <span>Joined { joinedRelative }</span> }
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
                     { phone && (
                       <a
                         href={ `tel:${encodeURIComponent(phone)}` }
-                        className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
+                        className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 hover:text-slate-900"
                       >
                         <Phone className="size-4 text-slate-400" aria-hidden="true" />
                         { phone }
@@ -845,7 +861,7 @@ function DriverDetailsPage() {
                     { email && (
                       <a
                         href={ `mailto:${encodeURIComponent(email)}` }
-                        className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900"
+                        className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 hover:text-slate-900"
                       >
                         <Mail className="size-4 text-slate-400" aria-hidden="true" />
                         { email }
@@ -855,7 +871,7 @@ function DriverDetailsPage() {
                 </div>
               </div>
 
-              <div className="grid w-full gap-2 sm:grid-cols-3 lg:w-150">
+              <div className="grid w-full gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200/70 shadow-card sm:grid-cols-3 lg:w-150">
                 <Metric
                   label="Rating"
                   value={
@@ -880,29 +896,33 @@ function DriverDetailsPage() {
 
             { hasMissingDocuments && (
               <div
-                className={ `mt-5 rounded-lg border px-3 py-2.5 text-xs ${toneStyles.amber.panel}` }
+                className={ `mt-6 flex gap-3 rounded-xl border px-4 py-3 text-xs ${toneStyles.amber.panel}` }
               >
-                <p className="font-semibold">
-                  Verification blocked — { missingDocuments.length } missing
-                  document{ missingDocuments.length === 1 ? "" : "s" }
-                </p>
-                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-                  { missingDocuments.map((doc, index) => (
-                    <li key={ index }>{ displayValue(doc) },</li>
-                  )) }
-                </ul>
-                { driver.canBeVerified === false && (
-                  <p className="mt-1 text-amber-800">
-                    Upload the missing documents before verifying this driver.
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">
+                    Verification blocked — { missingDocuments.length } missing
+                    document{ missingDocuments.length === 1 ? "" : "s" }
                   </p>
-                ) }
+                  <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    { missingDocuments.map((doc, index) => (
+                      <li key={ index }>{ displayValue(doc) },</li>
+                    )) }
+                  </ul>
+                  { driver.canBeVerified === false && (
+                    <p className="mt-1 text-amber-800">
+                      Upload the missing documents before verifying this driver.
+                    </p>
+                  )}
+                </div>
               </div>
             ) }
             { !hasMissingDocuments && isReadyForVerification &&
               driver.statusKey === "pending" && (
                 <div
-                  className={ `mt-5 rounded-lg border px-3 py-2.5 text-xs ${toneStyles.emerald.panel}` }
+                  className={ `mt-6 flex gap-3 rounded-xl border px-4 py-3 text-xs ${toneStyles.emerald.panel}` }
                 >
+                  <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   <p className="font-semibold">
                     All required documents are verified. This application is
                     ready for review.
@@ -911,7 +931,7 @@ function DriverDetailsPage() {
               ) }
           </CardContent>
 
-          <CardFooter className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+          <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
               { driver.statusKey === "pending" && (
                 <>
@@ -1037,8 +1057,8 @@ function DriverDetailsPage() {
           </CardFooter>
         </Card>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.8fr)]">
-          <div className="space-y-5">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-6">
             <DetailSection
               id="driver-documents"
               icon={ FileText }
@@ -1049,7 +1069,7 @@ function DriverDetailsPage() {
                   { driver.allDocumentsVerified === true && (
                     <StatusPill label="All verified" tone="emerald" />
                   ) }
-                  <Badge variant="outline" className="rounded-full px-2.5 text-xs">
+                  <Badge variant="outline">
                     { items.length } document{ items.length === 1 ? "" : "s" }
                   </Badge>
                 </div>
@@ -1078,7 +1098,7 @@ function DriverDetailsPage() {
                     return (
                       <li
                         key={ document.id ?? document.fileName }
-                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                        className="-mx-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors first:pt-4 last:pb-4 hover:bg-slate-50/70"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           { document.isImage && document.fileUrl ? (
@@ -1086,11 +1106,11 @@ function DriverDetailsPage() {
                               src={ document.fileUrl }
                               alt={ `${document.typeLabel} document thumbnail` }
                               loading="lazy"
-                              className="size-10 shrink-0 rounded-md border border-slate-200 object-cover"
+                              className="size-11 shrink-0 rounded-lg border border-slate-200 object-cover shadow-sm"
                             />
                           ) : (
                             <div
-                              className="flex size-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-500"
+                              className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 ring-1 ring-slate-200"
                               aria-hidden="true"
                             >
                               <FileText className="size-4" />
@@ -1153,7 +1173,7 @@ function DriverDetailsPage() {
               title="Vehicle & media"
               description="Registered vehicles and photos stored on each vehicle record."
               action={
-                <Badge variant="outline" className="rounded-full px-2.5 text-xs">
+                <Badge variant="outline">
                   { vehicles.length } vehicle{ vehicles.length === 1 ? "" : "s" }
                 </Badge>
               }
@@ -1207,17 +1227,22 @@ function DriverDetailsPage() {
                     return (
                       <article
                         key={ vehicleRecord?.id ?? index }
-                        className="rounded-lg border border-slate-200 bg-white p-4"
+                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
                       >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            Vehicle { index + 1 }
-                          </h3>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-9 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200">
+                              <CarFront className="size-4" aria-hidden="true" />
+                            </span>
+                            <h3 className="text-sm font-semibold tracking-[-0.01em] text-slate-900">
+                              Vehicle { index + 1 }
+                            </h3>
+                          </div>
                           <div className="flex flex-wrap items-center gap-2">
                             { hasValue(vehicleRecord?.plate_number) && (
                               <Badge
                                 variant="outline"
-                                className="rounded-full px-2.5 font-mono text-xs text-slate-700"
+                                className="font-mono text-slate-700"
                               >
                                 { displayValue(vehicleRecord.plate_number) }
                               </Badge>
@@ -1230,7 +1255,7 @@ function DriverDetailsPage() {
                           </div>
                         </div>
 
-                        <dl className="mt-3 grid gap-x-6 sm:grid-cols-2">
+                        <dl className="mt-4 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
                           <InfoField label="Vehicle ID" value={ vehicleRecord?.id } />
                           <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } />
                           <InfoField
@@ -1304,7 +1329,10 @@ function DriverDetailsPage() {
                         </dl>
 
                         { canSubmitVehicle && (
-                          <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                            <p className="text-xs text-slate-500">
+                              Submit this vehicle record to LATRA.
+                            </p>
                             <Button
                               size="sm"
                               variant="outline"
@@ -1318,12 +1346,12 @@ function DriverDetailsPage() {
                           </div>
                         ) }
 
-                        <div className="mt-4 border-t border-slate-100 pt-3">
-                          <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
+                        <div className="mt-5 border-t border-slate-200 pt-4">
+                          <h4 className="mb-3 text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
                             Photos
                           </h4>
                           { photos.length > 0 ? (
-                            <div className="flex flex-wrap gap-3">
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
                               { photos.map((photo) => (
                                 <PhotoTile
                                   key={ `${vehicleRecord?.id ?? index}-${photo.label}` }
@@ -1346,14 +1374,14 @@ function DriverDetailsPage() {
             </DetailSection>
           </div>
 
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-6 xl:sticky xl:top-5 xl:self-start">
             <DetailSection
               icon={ UserRound }
               title="Identity & contact"
               description="Recorded profile details from the driver application."
             >
               { identityFields.length > 0 ? (
-                <dl className="grid gap-x-6 sm:grid-cols-2">
+                <dl className="grid gap-x-6">
                   { identityFields.map(([label, value]) => (
                     <InfoField key={ label } label={ label } value={ value } />
                   )) }
@@ -1372,14 +1400,16 @@ function DriverDetailsPage() {
               title="LATRA compliance"
               description="Regulatory submission status for this driver."
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusPill label={ latraLabel } tone={ latraTone } />
-                { hasValue(latra.referenceNumber) && (
-                  <span className="font-mono text-xs text-slate-500">
-                    { displayValue(latra.referenceNumber) }
-                  </span>
-                ) }
-              </div>
+              {/* <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3"> */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill label={ latraLabel } tone={ latraTone } />
+                  { hasValue(latra.referenceNumber) && (
+                    <span className="font-mono text-xs text-slate-500">
+                      { displayValue(latra.referenceNumber) }
+                    </span>
+                  )}
+                </div>
+              {/* </div> */}
               { latra.submittedAt && (
                 <p className="mt-3 text-xs text-slate-500">
                   Submitted { formatDate(latra.submittedAt) } ·{ " " }
@@ -1388,7 +1418,7 @@ function DriverDetailsPage() {
               ) }
               { hasValue(latra.errorMessage) && (
                 <p
-                  className={ `mt-3 rounded-lg border px-3 py-2 text-xs ${toneStyles.rose.panel}` }
+                  className={ `mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${toneStyles.rose.panel}` }
                 >
                   { displayValue(latra.errorMessage) }
                 </p>
@@ -1420,7 +1450,7 @@ function DriverDetailsPage() {
               }
             >
               { activityRows.length > 0 ? (
-                <dl className="grid gap-x-6 sm:grid-cols-2">
+                <dl className="grid gap-x-6">
                   { activityRows.map(([label, value]) => (
                     <InfoField key={ label } label={ label } value={ value } />
                   )) }
