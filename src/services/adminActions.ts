@@ -4,7 +4,7 @@
 // refuses the change.
 
 import { API_ROUTES } from "../lib/config";
-import { apiDelete, apiPut } from "./api";
+import { apiDelete, apiPost, apiPut } from "./api";
 
 /**
  * Approves a driver application.
@@ -38,6 +38,14 @@ export const suspendDriver = (driverId, reason) =>
  */
 export const unsuspendDriver = (driverId) =>
   apiPut(`${API_ROUTES.drivers}/${driverId}/unsuspend`, {});
+
+/**
+ * Submits a vehicle to LATRA for compliance verification.
+ * POST /latra/submit/vehicle/:vehicleId with no request body.
+ * Throws ApiError when the request fails or the API is not configured.
+ */
+export const submitVehicleToLatra = (vehicleId) =>
+  apiPost(API_ROUTES.latraSubmitVehicle(vehicleId));
 
 /**
  * Cancels a ride and optionally refunds the customer.

@@ -46,6 +46,7 @@ import {
   useApproveDocument,
   useRejectDocument,
   useRejectDriver,
+  useSubmitVehicleToLatra,
   useSuspendDriver,
   useUnsuspendDriver,
   useVerifyDriver,
@@ -283,6 +284,7 @@ function DriverDetailsPage() {
   const toast = useToast();
   const { has } = usePermissions();
   const canProcessPayouts = has(PERMISSIONS.FINANCE_PAYOUTS_MANAGE);
+  const canSubmitVehicleToLatra = has(PERMISSIONS.DRIVERS_VERIFY);
   const [, setRidesDriverId] = usePageViewField("rides", "driverId");
   const [, setPayoutDriverId] = usePageViewField("payouts", "driverId");
   const [, setPayoutStatus] = usePageViewField("payouts", "status");
@@ -355,6 +357,7 @@ function DriverDetailsPage() {
   const rejectDriver = useRejectDriver();
   const suspendDriver = useSuspendDriver();
   const unsuspendDriver = useUnsuspendDriver();
+  const submitVehicleToLatra = useSubmitVehicleToLatra();
   const closeDocumentReview = useCallback(() => setReviewTarget(null), []);
 
   if (driverPending) {
@@ -598,6 +601,50 @@ function DriverDetailsPage() {
       .map(([label, keys]) => ({ label, url: firstValue([record], keys) }))
       .filter((photo) => typeof photo.url === "string" && photo.url.length > 0);
 
+  const getVehicleLatraStatus = (record) => {
+    const errorMessage = firstValue([record], ["latra_error_message"]);
+    const submissionStatus = String(
+      firstValue([record], ["latra_submission_status"]) ?? "",
+    )
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const submitted = firstValue([record], ["latra_submitted", "latra_verified"]);
+    const succeeded = [
+      "approved",
+      "verified",
+      "success",
+      "succeeded",
+      "completed",
+    ].includes(submissionStatus);
+    const pending = [
+      "pending",
+      "submitted",
+      "in_review",
+      "processing",
+      "queued",
+    ].includes(submissionStatus);
+
+    return {
+      label: hasValue(errorMessage)
+        ? "Submission failed"
+        : hasValue(submissionStatus)
+          ? titleCaseText(submissionStatus)
+          : submitted === true
+            ? "Submitted"
+            : submitted === false
+              ? "Not submitted"
+              : "No LATRA status",
+      tone: hasValue(errorMessage)
+        ? "rose"
+        : succeeded
+          ? "emerald"
+          : pending
+            ? "amber"
+            : "slate",
+    };
+  };
+
   const totalDrives = driver.driveStats?.total_drives ?? driver.totalDrives;
 
   const navigateToRides = () => {
@@ -623,6 +670,13 @@ function DriverDetailsPage() {
     setPayoutStatus("pending");
     setPayoutsPage(1);
     router.push("/payouts");
+  };
+
+  const handleSubmitVehicleToLatra = (vehicleRecord) => {
+    const vehicleId = vehicleRecord?.id;
+    if (!hasValue(vehicleId)) return;
+
+    submitVehicleToLatra.mutate({ driverId, vehicleId });
   };
 
   const exportProfile = () => {
@@ -1093,6 +1147,16 @@ function DriverDetailsPage() {
                 <div className="space-y-4">
                   { vehicles.map((vehicleRecord, index) => {
                     const photos = getVehiclePhotos(vehicleRecord);
+                    const vehicleLatraStatus = getVehicleLatraStatus(vehicleRecord);
+                    const canSubmitVehicle =
+                      canSubmitVehicleToLatra &&
+                      vehicleRecord?.latra_submitted === false &&
+                      hasValue(vehicleRecord?.id);
+                    const submittingThisVehicle =
+                      submitVehicleToLatra.isPending &&
+                      hasValue(vehicleRecord?.id) &&
+                      String(submitVehicleToLatra.variables?.vehicleId) ===
+                      String(vehicleRecord.id);
                     const activeLabel =
                       vehicleRecord?.is_active === true
                         ? "Active"
@@ -1124,6 +1188,10 @@ function DriverDetailsPage() {
                                 { displayValue(vehicleRecord.plate_number) }
                               </Badge>
                             ) }
+                            <StatusPill
+                              label={ `LATRA: ${vehicleLatraStatus.label}` }
+                              tone={ vehicleLatraStatus.tone }
+                            />
                             <StatusPill label={ activeLabel } tone={ activeTone } />
                           </div>
                         </div>
@@ -1172,7 +1240,7 @@ function DriverDetailsPage() {
                             value={ vehicleRecord?.latra_verified }
                           />
                           <InfoField
-                            label="LATRA submitted"
+                            label="Submitted to LATRA"
                             value={ vehicleRecord?.latra_submitted }
                           />
                           <InfoField
@@ -1196,6 +1264,21 @@ function DriverDetailsPage() {
                             value={ vehicleRecord?.latra_error_message }
                           />
                         </dl>
+
+                        { canSubmitVehicle && (
+                          <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={ submittingThisVehicle }
+                              onClick={ () => handleSubmitVehicleToLatra(vehicleRecord) }
+                            >
+                              { submittingThisVehicle
+                                ? "Submitting..."
+                                : "Submit to LATRA" }
+                            </Button>
+                          </div>
+                        ) }
 
                         <div className="mt-4 border-t border-slate-100 pt-3">
                           <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">

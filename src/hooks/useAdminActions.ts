@@ -16,6 +16,7 @@ import {
   reactivateUser,
   rejectDriver,
   setUserRole,
+  submitVehicleToLatra,
   suspendDriver,
   unsuspendDriver,
   verifyDriver,
@@ -124,6 +125,40 @@ export const useUnsuspendDriver = () =>
     successMessage: "Driver reinstated.",
     invalidate: DRIVER_CACHE,
   });
+
+type SubmitVehicleToLatraVariables = {
+  driverId: string | number;
+  vehicleId: string | number;
+};
+
+/**
+ * Submits a vehicle to LATRA and refreshes the driver caches.
+ *
+ * Variables: `{ driverId, vehicleId }`. Invalidates the driver detail query
+ * plus the shared driver caches so the latest submission status is refetched.
+ *
+ * @returns A React Query mutation; call `mutate({ driverId, vehicleId })`.
+ */
+export const useSubmitVehicleToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitVehicleToLatraVariables>({
+    mutationFn: ({ vehicleId }) => submitVehicleToLatra(vehicleId),
+    onSuccess: (_data, variables) => {
+      toast.success("Vehicle submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.drivers.detail(variables.driverId),
+      });
+      DRIVER_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Vehicle submission could not be completed.");
+    },
+  });
+};
 
 /**
  * Cancels a ride, optionally with a reason and refund.
