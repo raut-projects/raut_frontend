@@ -58,6 +58,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { usePageViewField } from "@/store/pageViewStore";
 import {
   formatDate,
+  formatDateTime,
   formatMoney,
   formatRelative,
 } from "@/services/mappers";
@@ -347,6 +348,7 @@ function DriverDetailsPage() {
   }, [lightboxPhoto]);
 
   const documents = driver?.documents ?? [];
+  const vehicles = Array.isArray(driver?.vehicles) ? driver.vehicles : [];
   const approveDocument = useApproveDocument();
   const rejectDocument = useRejectDocument();
   const verifyDriver = useVerifyDriver();
@@ -561,7 +563,7 @@ function DriverDetailsPage() {
           ? "Not submitted"
           : "No status available";
 
-  const photoFields: [string, string[]][] = [
+  const vehiclePhotoFields: [string, string[]][] = [
     [
       "Front",
       [
@@ -573,13 +575,17 @@ function DriverDetailsPage() {
       ],
     ],
     [
-      "Back",
+      "Rear",
       [
-        "back_photo_url",
         "rear_photo_url",
+        "back_photo_url",
+        "rear_photo",
         "back_photo",
+        "rear_image",
         "back_image",
+        "vehicle_rear_photo",
         "vehicle_back_photo",
+        "vehicle_rear_photo_url",
         "vehicle_back_photo_url",
       ],
     ],
@@ -587,37 +593,11 @@ function DriverDetailsPage() {
     ["Right", ["right_photo", "right_image", "vehicle_right_photo"]],
     ["Interior", ["interior_photo", "interior_image", "vehicle_interior_photo"]],
   ];
-  const vehiclePhotos = photoFields
-    .map(([label, keys]) => ({
-      label,
-      url: firstValue([vehicle, profile, nestedProfile], keys),
-    }))
-    .filter((photo) => typeof photo.url === "string" && photo.url.length > 0);
-  const vehiclePhotoDocs = items.filter(
-    (document) => document.type === "vehicle_photo" && document.fileUrl,
-  );
-  const primaryVehiclePhoto =
-    vehiclePhotos.find((photo) => photo.label === "Front") ??
-    vehiclePhotos.find((photo) => photo.label === "Back") ??
-    vehiclePhotos.find(
-      (photo) => photo.label !== "Front" && photo.label !== "Back",
-    ) ??
-    (vehiclePhotoDocs[0]
-      ? { label: "Vehicle photo", url: vehiclePhotoDocs[0].fileUrl }
-      : null);
+  const getVehiclePhotos = (record) =>
+    vehiclePhotoFields
+      .map(([label, keys]) => ({ label, url: firstValue([record], keys) }))
+      .filter((photo) => typeof photo.url === "string" && photo.url.length > 0);
 
-  const insuranceExpiry =
-    driver.vehicleInsuranceExpiry ??
-    firstValue(
-      [vehicle, profile, nestedProfile],
-      ["insurance_expiry", "insurance_expires_at", "insurance_expiry_date"],
-    );
-  const insuranceValidity =
-    driver.vehicleInsuranceValid ??
-    firstValue(
-      [vehicle, profile, nestedProfile],
-      ["insurance_valid", "is_insurance_valid"],
-    );
   const totalDrives = driver.driveStats?.total_drives ?? driver.totalDrives;
 
   const navigateToRides = () => {
@@ -833,7 +813,7 @@ function DriverDetailsPage() {
                 </p>
                 <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                   { missingDocuments.map((doc, index) => (
-                    <li key={ index }>{ displayValue(doc) }</li>
+                    <li key={ index }>{ displayValue(doc) },</li>
                   )) }
                 </ul>
                 { driver.canBeVerified === false && (
@@ -1096,79 +1076,152 @@ function DriverDetailsPage() {
             <DetailSection
               icon={ CarFront }
               title="Vehicle & media"
-              description="Registered vehicle details and uploaded photos."
+              description="Registered vehicles and photos stored on each vehicle record."
               action={
-                hasValue(driver.plateNumber) ? (
-                  <Badge
-                    variant="outline"
-                    className="rounded-full px-2.5 font-mono text-xs text-slate-700"
-                  >
-                    { displayValue(driver.plateNumber) }
-                  </Badge>
-                ) : null
+                <Badge variant="outline" className="rounded-full px-2.5 text-xs">
+                  { vehicles.length } vehicle{ vehicles.length === 1 ? "" : "s" }
+                </Badge>
               }
             >
-              <dl className="grid gap-x-6 sm:grid-cols-2">
-                <InfoField
-                  label="Make / model"
-                  value={
-                    [driver.vehicleMake, driver.vehicleModel]
-                      .filter(Boolean)
-                      .join(" ") || driver.vehicle
-                  }
+              { vehicles.length === 0 ? (
+                <EmptyState
+                  icon={ CarFront }
+                  title="No vehicles registered"
+                  description="No vehicle records were returned for this driver."
                 />
-                <InfoField label="Type" value={ driver.vehicleType } />
-                <InfoField label="Year" value={ driver.vehicleYear } />
-                <InfoField label="Color" value={ driver.vehicleColor } />
-                <InfoField
-                  label="Plate verified"
-                  value={
-                    driver.vehiclePlateVerified === true
-                      ? "Yes"
-                      : driver.vehiclePlateVerified === false
-                        ? "No"
-                        : null
-                  }
-                />
-                <InfoField
-                  label="Insurance"
-                  value={
-                    insuranceExpiry ? formatDate(insuranceExpiry) : null
-                  }
-                  detail={
-                    insuranceValidity === true
-                      ? "Valid"
-                      : insuranceValidity === false
-                        ? "Expired"
-                        : null
-                  }
-                />
-              </dl>
+              ) : (
+                <div className="space-y-4">
+                  { vehicles.map((vehicleRecord, index) => {
+                    const photos = getVehiclePhotos(vehicleRecord);
+                    const activeLabel =
+                      vehicleRecord?.is_active === true
+                        ? "Active"
+                        : vehicleRecord?.is_active === false
+                          ? "Inactive"
+                          : "Unknown";
+                    const activeTone =
+                      vehicleRecord?.is_active === true
+                        ? "emerald"
+                        : vehicleRecord?.is_active === false
+                          ? "rose"
+                          : "slate";
 
-              <div className="mt-5 border-t border-slate-100 pt-4">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Photos
-                  </h3>
-                  { primaryVehiclePhoto && (
-                    <span className="text-xs text-slate-500">
-                      { primaryVehiclePhoto.label }
-                    </span>
-                  ) }
+                    return (
+                      <article
+                        key={ vehicleRecord?.id ?? index }
+                        className="rounded-lg border border-slate-200 bg-white p-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            Vehicle { index + 1 }
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            { hasValue(vehicleRecord?.plate_number) && (
+                              <Badge
+                                variant="outline"
+                                className="rounded-full px-2.5 font-mono text-xs text-slate-700"
+                              >
+                                { displayValue(vehicleRecord.plate_number) }
+                              </Badge>
+                            ) }
+                            <StatusPill label={ activeLabel } tone={ activeTone } />
+                          </div>
+                        </div>
+
+                        <dl className="mt-3 grid gap-x-6 sm:grid-cols-2">
+                          <InfoField label="Vehicle ID" value={ vehicleRecord?.id } />
+                          <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } />
+                          <InfoField
+                            label="Make / model"
+                            value={
+                              [vehicleRecord?.make, vehicleRecord?.model]
+                                .filter(Boolean)
+                                .join(" ") || null
+                            }
+                          />
+                          {/* <InfoField label="Type" value={ vehicleRecord?.vehicle_type } /> */}
+                          <InfoField label="Year" value={ vehicleRecord?.year } />
+                          <InfoField label="Color" value={ vehicleRecord?.color } />
+                          <InfoField
+                            label="Plate number"
+                            value={ vehicleRecord?.plate_number }
+                          />
+                          <InfoField
+                            label="Available seats"
+                            value={ vehicleRecord?.available_seats }
+                          />
+                          <InfoField label="Active" value={ vehicleRecord?.is_active } />
+                          <InfoField
+                            label="Created"
+                            value={
+                              hasValue(vehicleRecord?.created_at)
+                                ? formatDateTime(vehicleRecord.created_at)
+                                : null
+                            }
+                          />
+                          <InfoField
+                            label="Updated"
+                            value={
+                              hasValue(vehicleRecord?.updated_at)
+                                ? formatDateTime(vehicleRecord.updated_at)
+                                : null
+                            }
+                          />
+                          <InfoField
+                            label="LATRA verified"
+                            value={ vehicleRecord?.latra_verified }
+                          />
+                          <InfoField
+                            label="LATRA submitted"
+                            value={ vehicleRecord?.latra_submitted }
+                          />
+                          <InfoField
+                            label="LATRA submitted at"
+                            value={
+                              hasValue(vehicleRecord?.latra_submitted_at)
+                                ? formatDateTime(vehicleRecord.latra_submitted_at)
+                                : null
+                            }
+                          />
+                          <InfoField
+                            label="LATRA status"
+                            value={ vehicleRecord?.latra_submission_status }
+                          />
+                          <InfoField
+                            label="LATRA reference"
+                            value={ vehicleRecord?.latra_reference_number }
+                          />
+                          <InfoField
+                            label="LATRA error"
+                            value={ vehicleRecord?.latra_error_message }
+                          />
+                        </dl>
+
+                        <div className="mt-4 border-t border-slate-100 pt-3">
+                          <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">
+                            Photos
+                          </h4>
+                          { photos.length > 0 ? (
+                            <div className="flex flex-wrap gap-3">
+                              { photos.map((photo) => (
+                                <PhotoTile
+                                  key={ `${vehicleRecord?.id ?? index}-${photo.label}` }
+                                  photo={ photo }
+                                  onOpen={ () => setLightboxPhoto(photo) }
+                                />
+                              )) }
+                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              No photos available for this vehicle.
+                            </p>
+                          ) }
+                        </div>
+                      </article>
+                    );
+                  }) }
                 </div>
-                { primaryVehiclePhoto ? (
-                  <PhotoTile
-                    photo={ primaryVehiclePhoto }
-                    onOpen={ () => setLightboxPhoto(primaryVehiclePhoto) }
-                  />
-                ) : (
-                  <EmptyState
-                    icon={ CarFront }
-                    title="No vehicle photos"
-                    description="No vehicle images were returned for this driver."
-                  />
-                ) }
-              </div>
+              ) }
             </DetailSection>
           </div>
 
