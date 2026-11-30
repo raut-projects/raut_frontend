@@ -299,6 +299,9 @@ function DriverDetailsPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+  const [submittedLatraVehicleIds, setSubmittedLatraVehicleIds] = useState<
+    Set<string>
+  >(() => new Set());
   const lightboxCloseRef = useRef(null);
   const {
     data: driver,
@@ -601,49 +604,56 @@ function DriverDetailsPage() {
       .map(([label, keys]) => ({ label, url: firstValue([record], keys) }))
       .filter((photo) => typeof photo.url === "string" && photo.url.length > 0);
 
-  const getVehicleLatraStatus = (record) => {
-    const errorMessage = firstValue([record], ["latra_error_message"]);
-    const submissionStatus = String(
-      firstValue([record], ["latra_submission_status"]) ?? "",
-    )
+  const normalizeVehicleLatraStatus = (record) =>
+    String(firstValue([record], ["latra_submission_status"]) ?? "")
       .trim()
       .toLowerCase()
       .replace(/[\s-]+/g, "_");
-    const submitted = firstValue([record], ["latra_submitted", "latra_verified"]);
-    const succeeded = [
-      "approved",
-      "verified",
-      "success",
-      "succeeded",
-      "completed",
-    ].includes(submissionStatus);
-    const pending = [
-      "pending",
-      "submitted",
-      "in_review",
-      "processing",
-      "queued",
-    ].includes(submissionStatus);
 
-    return {
-      label: hasValue(errorMessage)
-        ? "Submission failed"
-        : hasValue(submissionStatus)
-          ? titleCaseText(submissionStatus)
-          : submitted === true
-            ? "Submitted"
-            : submitted === false
-              ? "Not submitted"
-              : "No LATRA status",
-      tone: hasValue(errorMessage)
-        ? "rose"
-        : succeeded
-          ? "emerald"
-          : pending
-            ? "amber"
-            : "slate",
-    };
+  const hasFailedVehicleLatraSubmission = (record) =>
+    ["failed", "failure", "error", "rejected"].includes(
+      normalizeVehicleLatraStatus(record),
+    ) || hasValue(firstValue([record], ["latra_error_message"]));
+
+  const isVehicleSubmittedToLatra = (record) => {
+    if (hasFailedVehicleLatraSubmission(record)) return false;
+
+    const status = normalizeVehicleLatraStatus(record);
+
+    return (
+      record?.latra_submitted === true ||
+      record?.latra_verified === true ||
+      hasValue(record?.latra_submitted_at) ||
+      hasValue(record?.latra_reference_number) ||
+      [
+        "approved",
+        "verified",
+        "success",
+        "succeeded",
+        "completed",
+        "pending",
+        "submitted",
+        "in_review",
+        "processing",
+        "queued",
+      ].includes(status)
+    );
   };
+
+  const getVehicleLatraStatus = (record, submitted = false) => ({
+    label: submitted ? "Submitted" : "Not submitted",
+    tone: submitted
+      ? "emerald"
+      : hasFailedVehicleLatraSubmission(record)
+        ? "rose"
+        : "slate",
+  });
+
+  const formatVehicleLatraSubmitted = (submitted) =>
+    submitted ? "Submitted" : "Not submitted";
+
+  const formatVehicleLatraVerified = (value) =>
+    value === true ? "Verified" : "Not verified";
 
   const totalDrives = driver.driveStats?.total_drives ?? driver.totalDrives;
 
@@ -676,7 +686,18 @@ function DriverDetailsPage() {
     const vehicleId = vehicleRecord?.id;
     if (!hasValue(vehicleId)) return;
 
-    submitVehicleToLatra.mutate({ driverId, vehicleId });
+    submitVehicleToLatra.mutate(
+      { driverId, vehicleId },
+      {
+        onSuccess: () => {
+          setSubmittedLatraVehicleIds((previous) => {
+            const next = new Set(previous);
+            next.add(String(vehicleId));
+            return next;
+          });
+        },
+      },
+    );
   };
 
   const exportProfile = () => {
@@ -1147,16 +1168,29 @@ function DriverDetailsPage() {
                 <div className="space-y-4">
                   { vehicles.map((vehicleRecord, index) => {
                     const photos = getVehiclePhotos(vehicleRecord);
-                    const vehicleLatraStatus = getVehicleLatraStatus(vehicleRecord);
+                    const vehicleKey = hasValue(vehicleRecord?.id)
+                      ? String(vehicleRecord.id)
+                      : null;
+                    const vehicleLatraFailed =
+                      hasFailedVehicleLatraSubmission(vehicleRecord);
+                    const vehicleSubmittedToLatra =
+                      !vehicleLatraFailed &&
+                      (isVehicleSubmittedToLatra(vehicleRecord) ||
+                        (vehicleKey !== null &&
+                          submittedLatraVehicleIds.has(vehicleKey)));
+                    const vehicleLatraStatus = getVehicleLatraStatus(
+                      vehicleRecord,
+                      vehicleSubmittedToLatra,
+                    );
                     const canSubmitVehicle =
                       canSubmitVehicleToLatra &&
-                      vehicleRecord?.latra_submitted === false &&
-                      hasValue(vehicleRecord?.id);
+                      !vehicleSubmittedToLatra &&
+                      vehicleKey !== null;
                     const submittingThisVehicle =
                       submitVehicleToLatra.isPending &&
-                      hasValue(vehicleRecord?.id) &&
+                      vehicleKey !== null &&
                       String(submitVehicleToLatra.variables?.vehicleId) ===
-                      String(vehicleRecord.id);
+                      vehicleKey;
                     const activeLabel =
                       vehicleRecord?.is_active === true
                         ? "Active"
@@ -1237,11 +1271,15 @@ function DriverDetailsPage() {
                           />
                           <InfoField
                             label="LATRA verified"
-                            value={ vehicleRecord?.latra_verified }
+                            value={ formatVehicleLatraVerified(
+                              vehicleRecord?.latra_verified,
+                            ) }
                           />
                           <InfoField
                             label="Submitted to LATRA"
-                            value={ vehicleRecord?.latra_submitted }
+                            value={ formatVehicleLatraSubmitted(
+                              vehicleSubmittedToLatra,
+                            ) }
                           />
                           <InfoField
                             label="LATRA submitted at"
