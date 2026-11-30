@@ -46,6 +46,7 @@ import {
   useApproveDocument,
   useRejectDocument,
   useRejectDriver,
+  useSubmitDriverToLatra,
   useSubmitVehicleToLatra,
   useSuspendDriver,
   useUnsuspendDriver,
@@ -272,7 +273,7 @@ function DetailSection({
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   { description }
                 </p>
-              )}
+              ) }
             </div>
           </div>
           { action && <div className="shrink-0">{ action }</div> }
@@ -306,6 +307,9 @@ function DriverDetailsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
   const [submittedLatraVehicleIds, setSubmittedLatraVehicleIds] = useState<
+    Set<string>
+  >(() => new Set());
+  const [submittedLatraDriverIds, setSubmittedLatraDriverIds] = useState<
     Set<string>
   >(() => new Set());
   const lightboxCloseRef = useRef(null);
@@ -367,6 +371,7 @@ function DriverDetailsPage() {
   const suspendDriver = useSuspendDriver();
   const unsuspendDriver = useUnsuspendDriver();
   const submitVehicleToLatra = useSubmitVehicleToLatra();
+  const submitDriverToLatra = useSubmitDriverToLatra();
   const closeDocumentReview = useCallback(() => setReviewTarget(null), []);
 
   if (driverPending) {
@@ -443,33 +448,7 @@ function DriverDetailsPage() {
     nestedProfile.personal ??
     nestedProfile.account ??
     {};
-  const vehicleValue =
-    driver.primaryVehicle ??
-    profile.vehicle ??
-    profile.vehicle_info ??
-    profile.vehicle_details ??
-    nestedProfile.vehicle ??
-    nestedProfile.vehicle_info ??
-    nestedProfile.vehicle_details ??
-    {};
-  const vehicle = Array.isArray(vehicleValue)
-    ? (vehicleValue[0] ?? {})
-    : isRecord(vehicleValue)
-      ? vehicleValue
-      : {};
-  const latra = {
-    submitted: latraFromDriver.submitted ?? vehicle.latra_verified ?? null,
-    submittedAt:
-      latraFromDriver.submittedAt ?? vehicle.latra_submitted_at ?? null,
-    submissionStatus:
-      latraFromDriver.submissionStatus ??
-      vehicle.latra_submission_status ??
-      null,
-    referenceNumber:
-      latraFromDriver.referenceNumber ?? vehicle.latra_reference_number ?? null,
-    errorMessage:
-      latraFromDriver.errorMessage ?? vehicle.latra_error_message ?? null,
-  };
+  const latra: DriverLatraStatus = latraFromDriver;
   const activity = profile.activity ?? profile.activity_summary ?? {};
   const items = documents ?? [];
   const resolveReviewerLabel = (document) => {
@@ -558,18 +537,35 @@ function DriverDetailsPage() {
   const latraPending = ["pending", "submitted", "in_review", "processing"].includes(
     normalizedLatraStatus,
   );
-  const latraTone = latra.errorMessage
+  const driverLatraFailed =
+    ["failed", "failure", "error", "rejected"].includes(normalizedLatraStatus) ||
+    hasValue(latra.errorMessage);
+  const driverSubmittedToLatra =
+    !driverLatraFailed &&
+    (latra.submitted === true ||
+      latraSucceeded ||
+      latraPending ||
+      hasValue(latra.submittedAt) ||
+      hasValue(latra.referenceNumber) ||
+      (hasValue(driverId) && submittedLatraDriverIds.has(String(driverId))));
+  const submittingThisDriver =
+    submitDriverToLatra.isPending &&
+    hasValue(driverId) &&
+    String(submitDriverToLatra.variables?.driverId) === String(driverId);
+  const canSubmitDriverToLatra =
+    canSubmitVehicleToLatra && !driverSubmittedToLatra && hasValue(driverId);
+  const latraTone = driverLatraFailed
     ? "rose"
-    : latraSucceeded
+    : latraSucceeded || driverSubmittedToLatra
       ? "emerald"
       : latraPending
         ? "amber"
         : "slate";
-  const latraLabel = latra.errorMessage
+  const latraLabel = driverLatraFailed
     ? "Submission failed"
     : hasValue(latra.submissionStatus)
       ? titleCaseText(latra.submissionStatus)
-      : latra.submitted === true
+      : driverSubmittedToLatra
         ? "Submitted"
         : latra.submitted === false
           ? "Not submitted"
@@ -706,6 +702,24 @@ function DriverDetailsPage() {
     );
   };
 
+  const handleSubmitDriverToLatra = () => {
+    if (!hasValue(driverId)) return;
+
+    const normalizedDriverId = String(driverId);
+    submitDriverToLatra.mutate(
+      { driverId: normalizedDriverId },
+      {
+        onSuccess: () => {
+          setSubmittedLatraDriverIds((previous) => {
+            const next = new Set(previous);
+            next.add(normalizedDriverId);
+            return next;
+          });
+        },
+      },
+    );
+  };
+
   const exportProfile = () => {
     try {
       const exportData = {
@@ -778,20 +792,20 @@ function DriverDetailsPage() {
       <div className="mx-auto max-w-380 space-y-6 pb-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/drivers">
-                <ArrowLeft aria-hidden="true" />
-                Back to drivers
-              </Link>
-            </Button>
-            <div className="hidden min-w-0 sm:block">
+            {/* <Button asChild variant="outline" size="sm"> */ }
+            <Link href="/drivers" className="flex gap-1.5 text-1xl">
+              <ArrowLeft aria-hidden="true" />
+              Back to drivers
+            </Link>
+            {/* </Button> */ }
+            {/* <div className="hidden min-w-0 sm:block">
               <p className="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
                 Drivers / Profile
               </p>
               <p className="truncate text-sm font-medium text-slate-700">
                 { driver.name }
               </p>
-            </div>
+            </div> */}
           </div>
           <RefreshIndicator
             isFetching={ isFetching }
@@ -800,7 +814,7 @@ function DriverDetailsPage() {
           />
         </div>
 
-        <Card className="gap-0 py-0 ring-slate-200">
+        <Card className="">
           <CardContent className="px-5 pt-6">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex min-w-0 items-start gap-5">
@@ -813,7 +827,7 @@ function DriverDetailsPage() {
                         url: profilePhotoUrl,
                       })
                     }
-                    className="group size-24 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                    className="group size-24 shrink-0 overflow-hidden rounded-[100%] border border-slate-200 bg-slate-100 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   >
                     <img
                       src={ profilePhotoUrl }
@@ -823,7 +837,7 @@ function DriverDetailsPage() {
                   </button>
                 ) : (
                   <div
-                    className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 shadow-sm ring-1 ring-slate-200"
+                    className="flex size-24 shrink-0 items-center justify-center rounded-[100%] bg-slate-100 text-slate-400 shadow-sm ring-1 ring-slate-200"
                     aria-hidden="true"
                   >
                     <UserRound className="size-9" strokeWidth={ 1.6 } />
@@ -845,14 +859,14 @@ function DriverDetailsPage() {
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span>{ driver.isActive ? "Active account" : "Inactive account" }</span>
-                    { hasValue(driver.id) && <span>ID: { displayValue(driver.id) }</span> }
+                    {/* */ }
                     { joinedRelative && <span>Joined { joinedRelative }</span> }
                   </div>
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     { phone && (
                       <a
                         href={ `tel:${encodeURIComponent(phone)}` }
-                        className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        className="inline-flex items-center gap-2 bg-none px-2.5 py-1.5 text-sm font-medium text-slate-700  transition-colors hover:text-slate-900"
                       >
                         <Phone className="size-4 text-slate-400" aria-hidden="true" />
                         { phone }
@@ -861,7 +875,7 @@ function DriverDetailsPage() {
                     { email && (
                       <a
                         href={ `mailto:${encodeURIComponent(email)}` }
-                        className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                        className="inline-flex items-center gap-2 bg-none px-2.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900"
                       >
                         <Mail className="size-4 text-slate-400" aria-hidden="true" />
                         { email }
@@ -913,7 +927,7 @@ function DriverDetailsPage() {
                     <p className="mt-1 text-amber-800">
                       Upload the missing documents before verifying this driver.
                     </p>
-                  )}
+                  ) }
                 </div>
               </div>
             ) }
@@ -1130,12 +1144,12 @@ function DriverDetailsPage() {
                               { document.reviewedAt
                                 ? `Reviewed ${document.reviewedAt}`
                                 : `Uploaded ${document.uploadedAt}` }
-                              { document.reviewedAt && hasValue(reviewerLabel)
+                              {/* { document.reviewedAt && hasValue(reviewerLabel)
                                 ? ` · by ${reviewerLabel}`
-                                : "" }
-                              { hasValue(document.fileFormatLabel)
+                                : "" } */}
+                              {/* { hasValue(document.fileFormatLabel)
                                 ? ` · ${document.fileFormatLabel}`
-                                : "" }
+                                : "" } */}
                             </p>
                             { document.expiry !== "No expiry" && (
                               <p className="mt-0.5 text-xs text-slate-500">
@@ -1266,7 +1280,7 @@ function DriverDetailsPage() {
                                 .join(" ") || null
                             }
                           />
-                          {/* <InfoField label="Type" value={ vehicleRecord?.vehicle_type } /> */}
+                          {/* <InfoField label="Type" value={ vehicleRecord?.vehicle_type } /> */ }
                           <InfoField label="Year" value={ vehicleRecord?.year } />
                           <InfoField label="Color" value={ vehicleRecord?.color } />
                           <InfoField
@@ -1400,29 +1414,36 @@ function DriverDetailsPage() {
               title="LATRA compliance"
               description="Regulatory submission status for this driver."
             >
-              {/* <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3"> */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill label={ latraLabel } tone={ latraTone } />
-                  { hasValue(latra.referenceNumber) && (
-                    <span className="font-mono text-xs text-slate-500">
-                      { displayValue(latra.referenceNumber) }
-                    </span>
-                  )}
-                </div>
-              {/* </div> */}
-              { latra.submittedAt && (
-                <p className="mt-3 text-xs text-slate-500">
-                  Submitted { formatDate(latra.submittedAt) } ·{ " " }
-                  { formatRelative(latra.submittedAt) }
-                </p>
-              ) }
-              { hasValue(latra.errorMessage) && (
-                <p
-                  className={ `mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${toneStyles.rose.panel}` }
-                >
-                  { displayValue(latra.errorMessage) }
-                </p>
-              ) }
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill label={ latraLabel } tone={ latraTone } />
+              </div>
+              <dl className="mt-4 grid gap-x-6">
+                <InfoField
+                  label="Submitted to LATRA"
+                  value={ driverSubmittedToLatra ? "Submitted" : "Not submitted" }
+                />
+                <InfoField
+                  label="Submitted at"
+                  value={
+                    hasValue(latra.submittedAt)
+                      ? formatDateTime(latra.submittedAt)
+                      : null
+                  }
+                />
+                <InfoField
+                  label="LATRA status"
+                  value={
+                    hasValue(latra.submissionStatus)
+                      ? titleCaseText(latra.submissionStatus)
+                      : null
+                  }
+                />
+                <InfoField
+                  label="Reference number"
+                  value={ latra.referenceNumber }
+                />
+                <InfoField label="Error message" value={ latra.errorMessage } />
+              </dl>
               { !hasValue(latra.submitted) &&
                 !hasValue(latra.submissionStatus) &&
                 !hasValue(latra.errorMessage) && (
@@ -1430,6 +1451,21 @@ function DriverDetailsPage() {
                     No LATRA submission data was returned.
                   </p>
                 ) }
+              { canSubmitDriverToLatra && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                  <p className="text-xs text-slate-500">
+                    Submit this driver to LATRA.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={ submittingThisDriver }
+                    onClick={ handleSubmitDriverToLatra }
+                  >
+                    { submittingThisDriver ? "Submitting..." : "Submit to LATRA" }
+                  </Button>
+                </div>
+              ) }
             </DetailSection>
 
             <DetailSection

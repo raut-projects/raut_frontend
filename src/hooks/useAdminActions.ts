@@ -16,6 +16,7 @@ import {
   reactivateUser,
   rejectDriver,
   setUserRole,
+  submitDriverToLatra,
   submitVehicleToLatra,
   suspendDriver,
   unsuspendDriver,
@@ -156,6 +157,31 @@ export const useSubmitVehicleToLatra = () => {
     },
     onError: (error) => {
       toast.error(error?.message ?? "Vehicle submission could not be completed.");
+    },
+  });
+};
+
+type SubmitDriverToLatraVariables = {
+  driverId: string | number;
+};
+
+export const useSubmitDriverToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitDriverToLatraVariables>({
+    mutationFn: ({ driverId }) => submitDriverToLatra(driverId),
+    onSuccess: (_data, variables) => {
+      toast.success("Driver submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.drivers.detail(variables.driverId),
+      });
+      DRIVER_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Driver submission could not be completed.");
     },
   });
 };
