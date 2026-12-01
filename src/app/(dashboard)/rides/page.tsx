@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
 import {
@@ -8,7 +8,7 @@ import {
   RefreshIndicator,
   TableSkeleton,
 } from "@/components/queryStates";
-import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,12 +24,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { Can } from "@/components/Can";
 import { ReasonDialog } from "@/components/reasonDialog";
 import ViewRidePanel from "@/components/viewRidePanel";
 import { useRideSummary, useRides } from "@/hooks/useRides";
 import { useDrivers } from "@/hooks/useDrivers";
-import { useCancelRide, useSubmitTripToLatra } from "@/hooks/useAdminActions";
+import { useCancelRide, useSubmitTripToLatra, useSubmitTripsToLatra } from "@/hooks/useAdminActions";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -74,6 +75,7 @@ function Rides() {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [onlyDisputed, setOnlyDisputed] = useState(() => disputeTab);
+  const [selectedRideIds, setSelectedRideIds] = useState<Set<string>>(new Set());
 
   const params = {
     status,
@@ -104,11 +106,55 @@ function Rides() {
 
   const cancelRide = useCancelRide();
   const submitTripToLatra = useSubmitTripToLatra();
+  const submitTripsToLatra = useSubmitTripsToLatra();
   const router = useRouter();
 
   const rides = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const eligibleRides = useMemo(
+    () => rides.filter((ride) => !ride.latraSubmitter),
+    [rides],
+  );
+  const selectedEligibleCount = eligibleRides.filter((ride) =>
+    selectedRideIds.has(String(ride.rideId)),
+  ).length;
+  const allEligibleSelected =
+    eligibleRides.length > 0 &&
+    selectedEligibleCount === eligibleRides.length;
+
+  const toggleRideSelection = (rideId: string | number) => {
+    const key = String(rideId);
+    setSelectedRideIds((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleAllEligibleRides = () => {
+    setSelectedRideIds((current) => {
+      const eligibleKeys = eligibleRides.map((ride) => String(ride.rideId));
+      const allSelected = eligibleKeys.every((key) => current.has(key));
+      return allSelected ? new Set() : new Set(eligibleKeys);
+    });
+  };
+
+  const submitSelectedRides = async () => {
+    const selectedRides = rides.filter((ride) =>
+      selectedRideIds.has(String(ride.rideId)),
+    );
+    const rideIds = selectedRides
+      .filter((ride) => !ride.latraSubmitter)
+      .map((ride) => ride.rideId);
+
+    if (rideIds.length === 0) return;
+
+    await submitTripsToLatra.mutateAsync({ rideIds });
+    setSelectedRideIds(new Set());
+  };
 
   useClampPage(page, totalPages, setPage);
 
@@ -231,6 +277,21 @@ function Rides() {
             />
             Only disputed
           </label>
+          <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={
+                selectedEligibleCount === 0 || submitTripsToLatra.isPending
+              }
+              onClick={ submitSelectedRides }
+            >
+              { submitTripsToLatra.isPending
+                ? "Submitting..."
+                : `Submit selected to LATRA (${selectedEligibleCount})` }
+            </Button>
+          </Can>
         </div>
       </div>
 
@@ -270,6 +331,14 @@ function Rides() {
         <Table className="min-w-full">
           <TableHeader className="bg-slate-50 [&_tr]:border-slate-200">
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={ allEligibleSelected }
+                  onCheckedChange={ toggleAllEligibleRides }
+                  aria-label="Select all eligible rides"
+                  disabled={ eligibleRides.length === 0 }
+                />
+              </TableHead>
               <TableHead>Customer</TableHead>
               <TableHead className="hidden lg:table-cell">Driver</TableHead>
               <TableHead className="hidden xl:table-cell">Route</TableHead>
@@ -283,7 +352,7 @@ function Rides() {
           { isPending && (
             <TableSkeleton
               rows={ PAGE_SIZE }
-              cols={ 8 }
+              cols={ 9 }
               mobileCols={ 4 }
               lgCols={ 6 }
             />
@@ -292,7 +361,7 @@ function Rides() {
           { isError && (
             <TableBody>
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={ 8 } className="p-0">
+                <TableCell colSpan={ 9 } className="p-0">
                   <QueryError error={ error } onRetry={ refetch } />
                 </TableCell>
               </TableRow>
@@ -315,6 +384,14 @@ function Rides() {
                   tabIndex={ 0 }
                   className="cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-600"
                 >
+                  <TableCell onClick={ (event) => event.stopPropagation() }>
+                    <Checkbox
+                      checked={ selectedRideIds.has(String(ride.rideId)) }
+                      onCheckedChange={ () => toggleRideSelection(ride.rideId) }
+                      disabled={ ride.latraSubmitter }
+                      aria-label={ `Select ${ride.id}` }
+                    />
+                  </TableCell>
                   <TableCell>
                     <span className="block max-w-20 truncate font-medium text-slate-900 sm:max-w-none">
                       { ride.customer }
@@ -438,7 +515,7 @@ function Rides() {
               { rides.length === 0 && (
                 <TableRow className="hover:bg-transparent">
                   <TableCell
-                    colSpan={ 8 }
+                    colSpan={ 9 }
                     className="py-10 text-center text-slate-500"
                   >
                     No rides match these filters.

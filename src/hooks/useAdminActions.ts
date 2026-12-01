@@ -223,6 +223,55 @@ export const useSubmitTripToLatra = () => {
 /**
  * Cancels a ride, optionally with a reason and refund.
  */
+type SubmitTripsToLatraVariables = {
+  rideIds: Array<string | number>;
+};
+
+export const useSubmitTripsToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<
+    { submitted: number; failed: number },
+    Error,
+    SubmitTripsToLatraVariables
+  >({
+    mutationFn: async ({ rideIds }) => {
+      let submitted = 0;
+      let failed = 0;
+
+      for (const rideId of rideIds) {
+        try {
+          await submitTripToLatra(rideId);
+          submitted += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+
+      return { submitted, failed };
+    },
+    onSuccess: ({ submitted, failed }) => {
+      RIDE_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+
+      if (failed > 0) {
+        toast.error(
+          `${submitted} trip${submitted === 1 ? "" : "s"} submitted to LATRA. ${failed} failed and need review.`,
+        );
+      } else {
+        toast.success(
+          `${submitted} trip${submitted === 1 ? "" : "s"} submitted to LATRA.`,
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Trip submission could not be completed.");
+    },
+  });
+};
+
 export const useCancelRide = () =>
   useAction({
     mutationFn: ({ rideId, reason, refund }) =>
