@@ -409,7 +409,7 @@ function Rides() {
                           </>
                         ) }
                         { !ride.latraSubmitter && (
-                          <>
+                          <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
                             <DropdownMenuSeparator className="bg-slate-100" />
                             <DropdownMenuItem
                               onSelect={ () => {
@@ -428,7 +428,7 @@ function Rides() {
                                 ? "Submitting..."
                                 : "Submit to LATRA" }
                             </DropdownMenuItem>
-                          </>
+                          </Can>
                         ) }
                       </DropdownMenuContent>
                     </DropdownMenu>

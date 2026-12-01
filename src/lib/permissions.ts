@@ -1,10 +1,18 @@
 export const PERMISSIONS = {
   ANALYTICS_EXPORT: "analytics.export",
   ANALYTICS_READ: "analytics.read",
-  RIDES_SUBMIT_TO_LATRA: "rides.submit_to_latra",
+  DRIVER_SUBMIT_TO_LATRA: "compliance.drivers.submit",
+  COMPLIANCE_SUBMIT_TO_LATRA: "compliance.submit",
   COMPLIANCE_TRIPS_EXPORT: "compliance.trips.export",
   COMPLIANCE_TRIPS_READ: "compliance.trips.read",
   COMPLIANCE_VEHICLES_VERIFY: "compliance.vehicles.verify",
+  COMPLIANCE_CONFIG: "compliance.config",
+  COMPLIANCE_DRIVERS_SUBMIT: "compliance.drivers.submit",
+  COMPLIANCE_READ: "compliance.read",
+  COMPLIANCE_REPORTS_SUBMIT: "compliance.reports.submit",
+  COMPLIANCE_SUBMIT: "compliance.submit",
+  COMPLIANCE_TRIPS_SUBMIT: "compliance.trips.submit",
+  COMPLIANCE_VEHICLES_SUBMIT: "compliance.vehicles.submit",
   CUSTOMERS_DEACTIVATE: "customers.deactivate",
   CUSTOMERS_DELETE: "customers.delete",
   CUSTOMERS_READ: "customers.read",
@@ -20,6 +28,8 @@ export const PERMISSIONS = {
   FINANCE_TRANSACTIONS_READ: "finance.transactions.read",
   MARKETING_PROMOTIONS_MANAGE: "marketing.promotions.manage",
   MARKETING_PROMOTIONS_READ: "marketing.promotions.read",
+  MARKETING_MANAGE: "marketing.manage",
+  MARKETING_READ: "marketing.read",
   MARKETING_REFERRALS_MANAGE: "marketing.referrals.manage",
   MARKETING_REFERRALS_READ: "marketing.referrals.read",
   AUDIT_READ: "audit.read",
@@ -38,6 +48,8 @@ export const PERMISSIONS = {
   SUPPORT_TICKETS_READ: "support.tickets.read",
   SUPPORT_TICKETS_REPLY: "support.tickets.reply",
   SUPPORT_TICKETS_RESOLVE: "support.tickets.resolve",
+  SUPPORT_MANAGE: "support.manage",
+  SUPPORT_READ: "support.read",
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

@@ -291,7 +291,8 @@ function DriverDetailsPage() {
   const toast = useToast();
   const { has } = usePermissions();
   const canProcessPayouts = has(PERMISSIONS.FINANCE_PAYOUTS_MANAGE);
-  const canSubmitVehicleToLatra = has(PERMISSIONS.DRIVERS_VERIFY);
+  const canSubmitDriverToLatraPermission = has(PERMISSIONS.COMPLIANCE_DRIVERS_SUBMIT);
+  const canSubmitVehicleToLatraPermission = has(PERMISSIONS.COMPLIANCE_VEHICLES_SUBMIT);
   const [, setRidesDriverId] = usePageViewField("rides", "driverId");
   const [, setPayoutDriverId] = usePageViewField("payouts", "driverId");
   const [, setPayoutStatus] = usePageViewField("payouts", "status");
@@ -553,7 +554,7 @@ function DriverDetailsPage() {
     hasValue(driverId) &&
     String(submitDriverToLatra.variables?.driverId) === String(driverId);
   const canSubmitDriverToLatra =
-    canSubmitVehicleToLatra && !driverSubmittedToLatra && hasValue(driverId);
+    canSubmitDriverToLatraPermission && !driverSubmittedToLatra && hasValue(driverId);
   const latraTone = driverLatraFailed
     ? "rose"
     : latraSucceeded || driverSubmittedToLatra
@@ -1217,7 +1218,7 @@ function DriverDetailsPage() {
                       vehicleSubmittedToLatra,
                     );
                     const canSubmitVehicle =
-                      canSubmitVehicleToLatra &&
+                      canSubmitVehicleToLatraPermission &&
                       !vehicleSubmittedToLatra &&
                       vehicleKey !== null;
                     const submittingThisVehicle =

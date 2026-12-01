@@ -1,5 +1,7 @@
 import Link from "next/link";
 import SidePanel from "./SidePanel";
+import { Can } from "@/components/Can";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const labelClass = "mb-1.5 block text-xs font-semibold text-slate-600";
 const valueClass =
@@ -57,14 +59,16 @@ function ViewRidePanel({ open, onClose, ride, onSubmitToLatra, isSubmittingToLat
             Close
           </button>
           { ride && !ride.latraSubmitter && (
-            <button
-              type="button"
-              onClick={ onSubmitToLatra }
-              disabled={ isSubmittingToLatra }
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:text-slate-400"
-            >
-              { isSubmittingToLatra ? "Submitting..." : "Submit to LATRA" }
-            </button>
+            <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
+              <button
+                type="button"
+                onClick={ onSubmitToLatra }
+                disabled={ isSubmittingToLatra }
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:text-slate-400"
+              >
+                { isSubmittingToLatra ? "Submitting..." : "Submit to LATRA" }
+              </button>
+            </Can>
           ) }
         </div>
       }
