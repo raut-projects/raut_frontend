@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  ClipboardList,
   CarFront,
   ChevronRight,
   CreditCard,
@@ -67,6 +68,7 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   referrals: Gift,
   support: Ticket,
   analytics: BarChart3,
+  submissions: ClipboardList,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

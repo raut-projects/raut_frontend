@@ -69,6 +69,11 @@ export const queryKeys = {
   notifications: {
     all: ["notifications"],
   },
+  latra: {
+    all: ["latra"],
+    submissions: (params) => ["latra", "submissions", params],
+    submissionStats: (days) => ["latra", "submissionStats", days],
+  },
   config: {
     all: ["config"],
     list: (filters) => ["config", "list", filters ?? {}],

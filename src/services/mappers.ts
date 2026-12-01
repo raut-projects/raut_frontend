@@ -22,6 +22,7 @@ import type {
   RbacRolePermission,
 } from "../types/rbac";
 import type { StaffAssignment, StaffMember } from "../types/staff";
+import type { LatraSubmission, LatraSubmissionType } from "../types/latra";
 
 export const EMPTY = "—";
 
@@ -1585,5 +1586,46 @@ export const mapStaffMember = (raw): StaffMember => {
     isActive,
     status,
     assignments,
+  };
+};
+
+const toLatraSubmissionType = (value: unknown): LatraSubmissionType => {
+  const type = String(value ?? "").trim().toLowerCase();
+
+  if (type === "driver" || type === "vehicle" || type === "trip") return type;
+
+  return type || "unknown";
+};
+
+export const mapLatraSubmission = (raw: unknown): LatraSubmission => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+
+  return {
+    ...source,
+    id: (source.id ?? source.submission_id ?? null) as string | number | null,
+    submissionType: toLatraSubmissionType(
+      source.submission_type ?? source.submissionType ?? source.type,
+    ),
+    entityId: (source.entity_id ??
+      source.entityId ??
+      source.ride_id ??
+      source.driver_id ??
+      source.vehicle_id ??
+      null) as string | number | null,
+    status: (source.status ?? source.submission_status ?? null) as string | null,
+    submittedAt: (source.submitted_at ??
+      source.submittedAt ??
+      source.created_at ??
+      null) as string | null,
+    completedAt: (source.completed_at ?? source.completedAt ?? null) as
+      | string
+      | null,
+    referenceNumber: (source.reference_number ??
+      source.referenceNumber ??
+      null) as string | null,
+    errorMessage: (source.error_message ?? source.errorMessage ?? null) as
+      | string
+      | null,
+    message: (source.message ?? null) as string | null,
   };
 };

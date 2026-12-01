@@ -19,7 +19,8 @@ export type NavIconName =
   | "promotions"
   | "referrals"
   | "support"
-  | "analytics";
+  | "analytics"
+  | "submissions";
 
 export type NavItem = {
   title: string;
@@ -111,6 +112,10 @@ export const ROUTE_RULES: {
     permission: PERMISSIONS.PLATFORM_CONFIG_READ,
   },
   {
+    matches: startsWith("/latra"),
+    permission: PERMISSIONS.COMPLIANCE_READ,
+  },
+  {
     matches: startsWith("/customer-issues"),
     permission: PERMISSIONS.SUPPORT_TICKETS_READ,
   },
@@ -128,6 +133,7 @@ export const LANDING_ROUTES: { permission: PermissionCode; path: string }[] = [
     path: "/marketing/promotions",
   },
   { permission: PERMISSIONS.AUDIT_READ, path: "/settings/audit-logs" },
+  { permission: PERMISSIONS.COMPLIANCE_READ, path: "/latra/submissions" },
 ];
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -231,6 +237,17 @@ export const NAV_GROUPS: NavGroup[] = [
         url: "/analytics",
         icon: "analytics",
         permission: PERMISSIONS.ANALYTICS_READ,
+      },
+    ],
+  },
+  {
+    label: "LATRA",
+    items: [
+      {
+        title: "Submissions",
+        url: "/latra/submissions",
+        icon: "submissions",
+        permission: PERMISSIONS.COMPLIANCE_READ,
       },
     ],
   },
