@@ -98,6 +98,8 @@ export const API_ROUTES = {
     `/latra/submit/vehicle/${encodeURIComponent(vehicleId)}`,
   latraSubmitDriver: (driverId) =>
     `/latra/submit/driver/${encodeURIComponent(driverId)}`,
+  latraSubmitTrip: (rideId) =>
+    `/latra/submit/trip/${encodeURIComponent(rideId)}`,
   rides: "/admin/rides",
 
   // live ride APIs

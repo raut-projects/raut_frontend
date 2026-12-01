@@ -17,6 +17,7 @@ import {
   rejectDriver,
   setUserRole,
   submitDriverToLatra,
+  submitTripToLatra,
   submitVehicleToLatra,
   suspendDriver,
   unsuspendDriver,
@@ -193,6 +194,34 @@ export const useSubmitDriverToLatra = () => {
  * to the shared admin caches.
  *
  * @returns A React Query mutation; call `mutate({ rideId, reason, refund })`.
+ */
+type SubmitTripToLatraVariables = {
+  rideId: string | number;
+};
+
+export const useSubmitTripToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitTripToLatraVariables>({
+    mutationFn: ({ rideId }) => submitTripToLatra(rideId),
+    onSuccess: (_data, variables) => {
+      toast.success("Trip submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.rides.all,
+      });
+      RIDE_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Trip submission could not be completed.");
+    },
+  });
+};
+
+/**
+ * Cancels a ride, optionally with a reason and refund.
  */
 export const useCancelRide = () =>
   useAction({

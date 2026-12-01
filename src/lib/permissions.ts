@@ -1,6 +1,7 @@
 export const PERMISSIONS = {
   ANALYTICS_EXPORT: "analytics.export",
   ANALYTICS_READ: "analytics.read",
+  RIDES_SUBMIT_TO_LATRA: "rides.submit_to_latra",
   COMPLIANCE_TRIPS_EXPORT: "compliance.trips.export",
   COMPLIANCE_TRIPS_READ: "compliance.trips.read",
   COMPLIANCE_VEHICLES_VERIFY: "compliance.vehicles.verify",

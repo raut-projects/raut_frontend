@@ -723,30 +723,44 @@ export const mapRide = (ride) => {
     ride?.dropoff_name?.trim() || ride?.route_destination?.trim() || EMPTY;
 
   return {
-    id: shortId(ride?.id),
-    rideId: ride?.id ?? null,
+    id: shortId(ride.id),
+    rideId: ride.id ?? null,
+    riderId: ride.rider_id ?? ride.riderId ?? null,
     customer: ride?.rider_name?.trim() || "Unknown customer",
     customerPhone: ride?.rider_phone ?? EMPTY,
+    driverId: ride.driver_id ?? ride.driverId ?? null,
     driver: ride?.driver_name?.trim() || "Unassigned",
     driverPhone: ride?.driver_phone ?? EMPTY,
+    vehiclePlate: ride?.vehicle_plate ?? ride?.vehiclePlate ?? EMPTY,
+    vehicleType: ride?.vehicle_type ?? ride?.vehicleType ?? EMPTY,
     pickup,
     dropoff,
     zone: ride?.route_origin?.trim() || ride?.pickup_name?.trim() || EMPTY,
     route:
       pickup === EMPTY || dropoff === EMPTY ? pickup : `${pickup} → ${dropoff}`,
-    amount: formatMoney(ride?.fare_amount),
-    fare: Number(ride?.fare_amount ?? 0),
+    amount: formatMoney(ride?.total_fare_tzs),
+    fare: Number(ride?.total_fare_tzs ?? 0),
     platformFee: formatMoney(ride?.platform_fee),
     driverEarning: formatMoney(ride?.driver_earning),
     seats: Number(ride?.seats_requested ?? 0),
+    mode: ride?.mode ?? EMPTY,
+    isShared: Boolean(ride?.is_shared ?? ride?.isShared ?? false),
     status: RIDE_STATUS_LABELS[statusKey] ?? titleCase(statusKey),
     statusKey,
     date: formatDate(ride?.created_at),
     requestedAt: formatDateTime(ride?.created_at),
     createdAt: ride?.created_at ?? null,
+    completedAt: ride?.completed_at
+      ? formatDateTime(ride.completed_at)
+      : "Not completed",
     hasDispute: Boolean(ride?.has_dispute ?? ride?.hasDispute ?? ride?.dispute),
     disputeStatus: ride?.dispute_status ?? ride?.disputeStatus ?? null,
     disputeId: ride?.dispute_id ?? ride?.disputeId ?? null,
+    paymentMethod: ride?.payment_method ?? ride?.paymentMethod ?? EMPTY,
+    paymentStatus: ride?.payment_status ?? ride?.paymentStatus ?? EMPTY,
+    latraSubmitter: Boolean(
+      ride.latra_submitter ?? ride?.latra_submitted ?? false,
+    ),
   };
 };
 

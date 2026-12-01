@@ -29,7 +29,7 @@ import { ReasonDialog } from "@/components/reasonDialog";
 import ViewRidePanel from "@/components/viewRidePanel";
 import { useRideSummary, useRides } from "@/hooks/useRides";
 import { useDrivers } from "@/hooks/useDrivers";
-import { useCancelRide } from "@/hooks/useAdminActions";
+import { useCancelRide, useSubmitTripToLatra } from "@/hooks/useAdminActions";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -103,6 +103,7 @@ function Rides() {
   const drivers = driverData?.items ?? [];
 
   const cancelRide = useCancelRide();
+  const submitTripToLatra = useSubmitTripToLatra();
   const router = useRouter();
 
   const rides = data?.items ?? [];
@@ -344,7 +345,7 @@ function Rides() {
                         <span className="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200">
                           Disputed
                         </span>
-                      )}
+                      ) }
                     </span>
                   </TableCell>
                   <TableCell className="hidden xl:table-cell">
@@ -393,7 +394,7 @@ function Rides() {
                               Cancel ride
                             </DropdownMenuItem>
                           </Can>
-                        )}
+                        ) }
                         { ride.hasDispute && (
                           <>
                             <DropdownMenuSeparator className="bg-slate-100" />
@@ -406,7 +407,29 @@ function Rides() {
                               Resolve dispute
                             </DropdownMenuItem>
                           </>
-                        )}
+                        ) }
+                        { !ride.latraSubmitter && (
+                          <>
+                            <DropdownMenuSeparator className="bg-slate-100" />
+                            <DropdownMenuItem
+                              onSelect={ () => {
+                                submitTripToLatra.mutate({ rideId: ride.rideId });
+                              } }
+                              disabled={
+                                submitTripToLatra.isPending &&
+                                String(submitTripToLatra.variables?.rideId) ===
+                                String(ride.rideId)
+                              }
+                              className="px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:bg-slate-50 focus:text-slate-700"
+                            >
+                              { submitTripToLatra.isPending &&
+                                String(submitTripToLatra.variables?.rideId) ===
+                                String(ride.rideId)
+                                ? "Submitting..."
+                                : "Submit to LATRA" }
+                            </DropdownMenuItem>
+                          </>
+                        ) }
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -427,7 +450,7 @@ function Rides() {
         </Table>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3.5 sm:px-5">
           <p className="text-xs text-slate-500">
-             Showing{ " " }
+            Showing{ " " }
             <span className="font-semibold text-slate-700">{ rides.length }</span>{ " " }
             of <span className="font-semibold text-slate-700">{ total }</span>
             { totalPages > 1 && (
@@ -468,6 +491,16 @@ function Rides() {
         open={ Boolean(viewTarget) }
         onClose={ () => setViewTarget(null) }
         ride={ viewTarget }
+        onSubmitToLatra={ () => {
+          if (!viewTarget) return;
+          submitTripToLatra.mutate({ rideId: viewTarget.rideId });
+        } }
+        isSubmittingToLatra={
+          submitTripToLatra.isPending &&
+          Boolean(viewTarget) &&
+          String(submitTripToLatra.variables?.rideId) ===
+          String(viewTarget?.rideId)
+        }
       />
 
       <ReasonDialog
@@ -509,7 +542,7 @@ function Rides() {
 function RidesPage() {
   return (
     <Suspense
-      fallback={<div className="p-6 text-sm text-slate-500">Loading rides…</div>}
+      fallback={ <div className="p-6 text-sm text-slate-500">Loading rides…</div> }
     >
       <Rides />
     </Suspense>

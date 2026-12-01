@@ -19,7 +19,7 @@ const statusDots = {
   Cancelled: "bg-slate-400",
 };
 
-function ViewRidePanel({ open, onClose, ride }) {
+function ViewRidePanel({ open, onClose, ride, onSubmitToLatra, isSubmittingToLatra }) {
   if (!ride) {
     return (
       <SidePanel
@@ -48,13 +48,25 @@ function ViewRidePanel({ open, onClose, ride }) {
       description={`${ride.id} - ${ride.customer}`}
       wide
       footer={
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          Close
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          >
+            Close
+          </button>
+          { ride && !ride.latraSubmitter && (
+            <button
+              type="button"
+              onClick={ onSubmitToLatra }
+              disabled={ isSubmittingToLatra }
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:text-slate-400"
+            >
+              { isSubmittingToLatra ? "Submitting..." : "Submit to LATRA" }
+            </button>
+          ) }
+        </div>
       }
     >
       <div className="space-y-6">
@@ -90,6 +102,10 @@ function ViewRidePanel({ open, onClose, ride }) {
               <span className={labelClass}>Phone</span>
               <div className={valueClass}>{ride.customerPhone}</div>
             </label>
+            <label className="block">
+              <span className={labelClass}>Rider ID</span>
+              <div className={`${valueClass} truncate`}>{ride.riderId ?? "-"}</div>
+            </label>
           </div>
         </section>
 
@@ -103,6 +119,18 @@ function ViewRidePanel({ open, onClose, ride }) {
             <label className="block">
               <span className={labelClass}>Phone</span>
               <div className={valueClass}>{ride.driverPhone}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Driver ID</span>
+              <div className={`${valueClass} truncate`}>{ride.driverId ?? "-"}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Vehicle plate</span>
+              <div className={valueClass}>{ride.vehiclePlate}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Vehicle type</span>
+              <div className={valueClass}>{ride.vehicleType}</div>
             </label>
           </div>
         </section>
@@ -123,6 +151,14 @@ function ViewRidePanel({ open, onClose, ride }) {
               <div className={valueClass}>{ride.zone}</div>
             </label>
             <label className="block">
+              <span className={labelClass}>Mode</span>
+              <div className={valueClass}>{ride.mode}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Shared</span>
+              <div className={valueClass}>{ride.isShared ? "Yes" : "No"}</div>
+            </label>
+            <label className="block">
               <span className={labelClass}>Seats</span>
               <div className={valueClass}>{ride.seats}</div>
             </label>
@@ -131,8 +167,16 @@ function ViewRidePanel({ open, onClose, ride }) {
               <div className={valueClass}>{ride.requestedAt}</div>
             </label>
             <label className="block">
+              <span className={labelClass}>Completed</span>
+              <div className={valueClass}>{ride.completedAt}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>LATRA submitted</span>
+              <div className={valueClass}>{ride.latraSubmitter ? "Yes" : "No"}</div>
+            </label>
+            <label className="block">
               <span className={labelClass}>Ride ID</span>
-              <div className={valueClass}>{ride.id}</div>
+              <div className={`${valueClass} truncate`}>{ride.id}</div>
             </label>
           </div>
         </section>
@@ -143,6 +187,14 @@ function ViewRidePanel({ open, onClose, ride }) {
             <label className="block">
               <span className={labelClass}>Fare</span>
               <div className={valueClass}>{ride.amount}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Payment method</span>
+              <div className={valueClass}>{ride.paymentMethod}</div>
+            </label>
+            <label className="block">
+              <span className={labelClass}>Payment status</span>
+              <div className={valueClass}>{ride.paymentStatus}</div>
             </label>
             <label className="block">
               <span className={labelClass}>Platform fee</span>

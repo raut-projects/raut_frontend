@@ -50,6 +50,9 @@ export const submitVehicleToLatra = (vehicleId) =>
 export const submitDriverToLatra = (driverId) =>
   apiPost(API_ROUTES.latraSubmitDriver(driverId));
 
+export const submitTripToLatra = (rideId) =>
+  apiPost(API_ROUTES.latraSubmitTrip(rideId));
+
 /**
  * Cancels a ride and optionally refunds the customer.
  * PUT /rides/:rideId/cancel with `{ reason, refund }`.
