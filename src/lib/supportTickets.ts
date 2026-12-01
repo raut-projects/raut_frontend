@@ -141,6 +141,36 @@ export const SUPPORT_TICKET_CATEGORIES = [
   "Document Verification",
 ];
 
+export const SUPPORT_TICKET_CATEGORY_VALUES: Record<
+  (typeof SUPPORT_TICKET_CATEGORIES)[number],
+  string
+> = {
+  "App crashes or technical issues": "Technical_issues",
+  "Payment problems": "Payment_problems",
+  "Driver behavior complaint": "Driver_behavior_complaint",
+  "Safety concern": "Safety_concern",
+  "Account or login issues": "Account_issues",
+  "Feature request or suggestion": "Feature_suggestion",
+  "Other issue": "Other_issue",
+  "Ride Issues": "Ride_Issues",
+  "Document Verification": "Document_Verification",
+};
+
+export const SUPPORT_TICKET_CATEGORY_LABELS = Object.fromEntries(
+  Object.entries(SUPPORT_TICKET_CATEGORY_VALUES).map(([label, value]) => [
+    value,
+    label,
+  ]),
+) as Record<string, string>;
+
+export function supportTicketCategoryValue(category: string) {
+  return SUPPORT_TICKET_CATEGORY_VALUES[category] ?? category;
+}
+
+export function supportTicketCategoryLabel(category: string) {
+  return SUPPORT_TICKET_CATEGORY_LABELS[category] ?? category;
+}
+
 /** TicketStatus enum values as stored by the backend. */
 export const TICKET_STATUS_VALUES: Record<SupportTicketStatus, string> = {
   open: "open",
