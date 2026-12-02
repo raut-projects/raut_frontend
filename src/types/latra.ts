@@ -34,3 +34,81 @@ export interface LatraSubmissionStats {
   byType: LatraSubmissionStatsByType[];
   [key: string]: unknown;
 }
+
+export type LatraLevyPeriod = "day" | "week" | "month";
+
+export type LatraRemittanceStatus =
+  | "pending"
+  | "paid"
+  | "verified"
+  | "unknown"
+  | string;
+
+export interface LatraLevyOutstanding {
+  ridesCount: number;
+  totalLevyTzs: number | null;
+  mobileMoneyLevyTzs: number | null;
+  cashLevyTzs: number | null;
+  totalRemittedTzs: number | null;
+  outstandingLiabilityTzs: number | null;
+  asOfTimestamp: string | null;
+  [key: string]: unknown;
+}
+
+export interface LatraLevyPeriodPoint {
+  period: string;
+  label: string;
+  startDate: string | null;
+  endDate: string | null;
+  ridesCount: number;
+  totalLevyTzs: number | null;
+  mobileMoneyLevyTzs: number | null;
+  cashLevyTzs: number | null;
+  [key: string]: unknown;
+}
+
+export interface LatraLevyByPeriod {
+  periods: LatraLevyPeriodPoint[];
+  [key: string]: unknown;
+}
+
+export interface LatraRemittanceRide {
+  rideId: string | number | null;
+  completedAt: string | null;
+  fareTzs: number | null;
+  levyTzs: number | null;
+  paymentMethod: string | null;
+  [key: string]: unknown;
+}
+
+export interface LatraRemittance {
+  remittanceId: string | null;
+  reference: string | null;
+  status: LatraRemittanceStatus;
+  periodStart: string | null;
+  periodEnd: string | null;
+  ridesCount: number;
+  totalLevyTzs: number | null;
+  mobileMoneyLevyTzs: number | null;
+  cashLevyTzs: number | null;
+  notes: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  paidAt: string | null;
+  paymentReference: string | null;
+  paymentMethod: string | null;
+  receiptUrl: string | null;
+  verifiedAt: string | null;
+  [key: string]: unknown;
+}
+
+export interface LatraRemittanceDetail extends LatraRemittance {
+  rides: LatraRemittanceRide[];
+  [key: string]: unknown;
+}
+
+export interface LatraRemittanceList {
+  remittances: LatraRemittance[];
+  total: number;
+  [key: string]: unknown;
+}

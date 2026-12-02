@@ -37,6 +37,8 @@ const titles = {
   "/marketing/referrals/top-referrers": "Top Referrers",
   "/support-tickets": "Support Tickets",
   "/analytics": "Analytics",
+  "/latra/submissions": "LATRA Submissions",
+  "/latra/levies": "LATRA Levies",
   "/settings": "Settings",
   "/settings/platform": "Platform Config",
   "/settings/staffs": "Staff & Roles",
@@ -52,6 +54,7 @@ function resolveTitle(pathname: string) {
   if (titles[pathname]) return titles[pathname];
   if (pathname.startsWith("/marketing/promotions")) return "Promotions";
   if (pathname.startsWith("/marketing/referrals")) return "Referrals";
+  if (pathname.startsWith("/latra")) return "LATRA";
 
   return "Raut";
 }

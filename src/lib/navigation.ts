@@ -20,7 +20,8 @@ export type NavIconName =
   | "referrals"
   | "support"
   | "analytics"
-  | "submissions";
+  | "submissions"
+  | "levies";
 
 export type NavItem = {
   title: string;
@@ -247,6 +248,12 @@ export const NAV_GROUPS: NavGroup[] = [
         title: "Submissions",
         url: "/latra/submissions",
         icon: "submissions",
+        permission: PERMISSIONS.COMPLIANCE_READ,
+      },
+      {
+        title: "Levies",
+        url: "/latra/levies",
+        icon: "levies",
         permission: PERMISSIONS.COMPLIANCE_READ,
       },
     ],

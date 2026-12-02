@@ -73,6 +73,18 @@ export const queryKeys = {
     all: ["latra"],
     submissions: (params) => ["latra", "submissions", params],
     submissionStats: (days) => ["latra", "submissionStats", days],
+    levy: {
+      all: ["latra", "levy"],
+      outstanding: ["latra", "levy", "outstanding"],
+      byPeriod: (params) => ["latra", "levy", "byPeriod", params],
+      remittances: (params) => ["latra", "levy", "remittances", params],
+      remittanceDetail: (remittanceId) => [
+        "latra",
+        "levy",
+        "remittances",
+        remittanceId,
+      ],
+    },
   },
   config: {
     all: ["config"],

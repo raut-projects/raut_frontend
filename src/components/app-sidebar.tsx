@@ -10,6 +10,7 @@ import {
   ChevronRight,
   CreditCard,
   Gift,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
@@ -69,6 +70,7 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   support: Ticket,
   analytics: BarChart3,
   submissions: ClipboardList,
+  levies: Landmark,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

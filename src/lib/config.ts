@@ -102,6 +102,16 @@ export const API_ROUTES = {
     `/latra/submit/trip/${encodeURIComponent(rideId)}`,
   latraSubmissions: "/latra/submissions",
   latraSubmissionStats: "/latra/submissions/stats",
+  latraLevyOutstanding: "/latra/levy/outstanding",
+  latraLevyByPeriod: "/latra/levy/by-period",
+  latraLevyRemittance: "/latra/levy/remittance",
+  latraLevyRemittances: "/latra/levy/remittances",
+  latraLevyRemittanceDetail: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}`,
+  latraLevyRemittancePay: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/pay`,
+  latraLevyRemittanceVerify: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/verify`,
   rides: "/admin/rides",
 
   // live ride APIs
@@ -124,12 +134,12 @@ export const API_ROUTES = {
     `/admin/rides/${encodeURIComponent(rideId)}/escalate`,
 
   // ride API endpoints
-  rideDispute: (rideId: string) =>
-    `/admin/rides/${encodeURIComponent(rideId)}/dispute`,
-  rideResolveDispute: (rideId: string) =>
-    `/admin/rides/${encodeURIComponent(rideId)}/resolve-dispute`,
-  rideRefund: (rideId: string) =>
-    `/admin/rides/${encodeURIComponent(rideId)}/refund`,
+  // rideDispute: (rideId: string) =>
+  //   `/admin/rides/${encodeURIComponent(rideId)}/dispute`,
+  // rideResolveDispute: (rideId: string) =>
+  //   `/admin/rides/${encodeURIComponent(rideId)}/resolve-dispute`,
+  // rideRefund: (rideId: string) =>
+  //   `/admin/rides/${encodeURIComponent(rideId)}/refund`,
   routes: "/admin/routes",
   documents: "/admin/documents",
   transactions: "/admin/transactions",
