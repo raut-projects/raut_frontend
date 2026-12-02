@@ -21,7 +21,8 @@ export type NavIconName =
   | "support"
   | "analytics"
   | "submissions"
-  | "levies";
+  | "levies"
+  | "onboarding";
 
 export type NavItem = {
   title: string;
@@ -120,6 +121,10 @@ export const ROUTE_RULES: {
     matches: startsWith("/customer-issues"),
     permission: PERMISSIONS.SUPPORT_TICKETS_READ,
   },
+  // {
+  //   matches: startsWith("/onboarding"),
+  //   permission: PERMISSIONS.ONBOARDING_READ,
+  // },
 ];
 
 export const LANDING_ROUTES: { permission: PermissionCode; path: string }[] = [
@@ -239,6 +244,12 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: "analytics",
         permission: PERMISSIONS.ANALYTICS_READ,
       },
+      {
+        title: "Onboarding",
+        url: "/onboardingStats",
+        icon: "onboarding",
+        // permission: PERMISSIONS.ONBOARDING_READ,
+      }
     ],
   },
   {

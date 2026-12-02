@@ -71,6 +71,7 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   analytics: BarChart3,
   submissions: ClipboardList,
   levies: Landmark,
+  onboarding: ClipboardList,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

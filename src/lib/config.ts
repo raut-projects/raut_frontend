@@ -210,6 +210,10 @@ export const API_ROUTES = {
     `/referrals/payments/${encodeURIComponent(paymentId)}/pay`,
   myReferralCode: "/referrals/my-code",
   processReferral: "/referrals/process",
+
+  // onboarding statistics
+  onboardingStats: "/admin/analytics/onboarding/stats",
+  onboardingUsers: "/admin/analytics/onboarding/users"
 };
 
 /**
