@@ -21,6 +21,7 @@ import {
   Ticket,
   Users,
   Wallet,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 
@@ -69,7 +70,7 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   referrals: Gift,
   support: Ticket,
   analytics: BarChart3,
-  submissions: ClipboardList,
+  submissions: Send,
   levies: Landmark,
   onboarding: ClipboardList,
 };

@@ -58,6 +58,8 @@ import { useStaffDirectory } from "@/hooks/useStaff";
 import { useToast } from "@/components/toastContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePageViewField } from "@/store/pageViewStore";
+import { useRides } from "@/hooks/useRides";
+import { usePayouts } from "@/hooks/usePayouts";
 import {
   formatDate,
   formatDateTime,
@@ -67,6 +69,7 @@ import {
 import { ApiError } from "@/services/http";
 import type { DriverLatraStatus } from "@/types";
 import { PERMISSIONS } from "@/lib/permissions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const isRecord = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -284,6 +287,148 @@ function DetailSection({
   );
 }
 
+function DriverTripsPanel({ driverId, onViewAll }) {
+  const { data, isPending, isError, error, refetch } = useRides({
+    status: "all",
+    driverId: String(driverId),
+    page: 1,
+    limit: 8,
+  });
+  const trips = data?.items ?? [];
+
+  return (
+    <DetailSection
+      icon={ Clock3 }
+      title="Recent trips"
+      description="Trips recorded for this driver."
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={ onViewAll }>
+          View all trips
+          <ArrowUpRight aria-hidden="true" />
+        </Button>
+      }
+    >
+      { isPending && (
+        <div className="space-y-3">
+          { Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={ index } className="h-14 w-full" />
+          )) }
+        </div>
+      ) }
+      { isError && <QueryError error={ error } onRetry={ refetch } /> }
+      { !isPending && !isError && trips.length === 0 && (
+        <EmptyState
+          icon={ Clock3 }
+          title="No trips recorded"
+          description="Completed or cancelled trips will appear here."
+        />
+      ) }
+      { trips.length > 0 && (
+        <ul className="divide-y divide-slate-100">
+          { trips.map((trip) => (
+            <li
+              key={ trip.rideId ?? trip.id }
+              className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-800">
+                  { trip.route }
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  { trip.requestedAt } · { trip.status }
+                </p>
+              </div>
+              <p className="text-sm font-semibold tabular-nums text-slate-900">
+                { formatMoney(trip.fare) }
+              </p>
+            </li>
+          )) }
+        </ul>
+      ) }
+    </DetailSection>
+  );
+}
+
+function DriverEarningsPanel({ driverId, payoutRows, onViewAll }) {
+  const { data, isPending, isError, error, refetch } = usePayouts({
+    status: "all",
+    method: "all",
+    driverId: String(driverId),
+    from: "",
+    to: "",
+    page: 1,
+    limit: 8,
+  });
+  const payouts = data?.items ?? [];
+
+  return (
+    <div className="space-y-6">
+      { payoutRows.length > 0 && (
+        <DetailSection
+          icon={ Download }
+          title="Earnings summary"
+          description="Totals provided with this driver's profile."
+        >
+          <dl className="grid gap-x-8 sm:grid-cols-2">
+            { payoutRows.map(([label, value]) => (
+              <InfoField key={ label } label={ label } value={ value } />
+            )) }
+          </dl>
+        </DetailSection>
+      ) }
+      <DetailSection
+        icon={ Download }
+        title="Payout history"
+        description="Payout requests and their latest status."
+        action={
+          <Button type="button" size="sm" variant="outline" onClick={ onViewAll }>
+            View all earnings
+            <ArrowUpRight aria-hidden="true" />
+          </Button>
+        }
+      >
+        { isPending && (
+          <div className="space-y-3">
+            { Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={ index } className="h-14 w-full" />
+            )) }
+          </div>
+        ) }
+        { isError && <QueryError error={ error } onRetry={ refetch } /> }
+        { !isPending && !isError && payouts.length === 0 && (
+          <EmptyState
+            icon={ Download }
+            title="No payouts recorded"
+            description="Payout activity for this driver will appear here."
+          />
+        ) }
+        { payouts.length > 0 && (
+          <ul className="divide-y divide-slate-100">
+            { payouts.map((payout) => (
+              <li
+                key={ payout.id ?? `${payout.requestedAt}-${payout.amount}` }
+                className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-800">
+                    { payout.method }
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    { payout.requestedAt } · { payout.status }
+                  </p>
+                </div>
+                <p className="text-sm font-semibold tabular-nums text-slate-900">
+                  { payout.amountLabel }
+                </p>
+              </li>
+            )) }
+          </ul>
+        ) }
+      </DetailSection>
+    </div>
+  );
+}
+
 function DriverDetailsPage() {
   const { id: routeId } = useParams<{ id: string | string[] }>();
   const driverId = Array.isArray(routeId) ? routeId[0] : routeId;
@@ -307,6 +452,7 @@ function DriverDetailsPage() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [lightboxPhoto, setLightboxPhoto] = useState(null);
+  const [activeTab, setActiveTab] = useState("overview");
   const [submittedLatraVehicleIds, setSubmittedLatraVehicleIds] = useState<
     Set<string>
   >(() => new Set());
@@ -508,10 +654,15 @@ function DriverDetailsPage() {
       : lastOnline
         ? `Last seen ${formatRelative(lastOnline)}`
         : null;
-  const dateJoined = firstValue([profile, personal], ["created_at", "joined_at"]);
-  const joinedRelative = dateJoined ? formatRelative(dateJoined) : null;
   const missingDocuments = driver.missingDocuments ?? [];
   const hasMissingDocuments = missingDocuments.length > 0;
+  const verifiedDocumentCount = items.filter(
+    (document) => document.isApproved,
+  ).length;
+  const totalDocumentCount = items.length + missingDocuments.length;
+  const documentsMetric = totalDocumentCount
+    ? `${verifiedDocumentCount}/${totalDocumentCount}`
+    : "—";
   const isReadyForVerification =
     !hasMissingDocuments &&
     (driver.canBeVerified === true || driver.allDocumentsVerified === true);
@@ -606,6 +757,13 @@ function DriverDetailsPage() {
     vehiclePhotoFields
       .map(([label, keys]) => ({ label, url: firstValue([record], keys) }))
       .filter((photo) => typeof photo.url === "string" && photo.url.length > 0);
+  const primaryVehicle = vehicles[0] ?? driver.primaryVehicle ?? null;
+  const primaryVehiclePhoto = primaryVehicle
+    ? getVehiclePhotos(primaryVehicle)[0]
+    : null;
+  const primaryVehicleName = primaryVehicle
+    ? [primaryVehicle.make, primaryVehicle.model].filter(Boolean).join(" ")
+    : driver.vehicle;
 
   const normalizeVehicleLatraStatus = (record) =>
     String(firstValue([record], ["latra_submission_status"]) ?? "")
@@ -791,22 +949,18 @@ function DriverDetailsPage() {
   return (
     <>
       <div className="mx-auto max-w-380 space-y-6 pb-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {/* <Button asChild variant="outline" size="sm"> */ }
-            <Link href="/drivers" className="flex gap-1.5 text-1xl">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="mb-2 text-xs font-semibold tracking-[0.08em] text-slate-400 uppercase">
+              Driver management
+            </p>
+            <Link
+              href="/drivers"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
+            >
               <ArrowLeft aria-hidden="true" />
               Back to drivers
             </Link>
-            {/* </Button> */ }
-            {/* <div className="hidden min-w-0 sm:block">
-              <p className="text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
-                Drivers / Profile
-              </p>
-              <p className="truncate text-sm font-medium text-slate-700">
-                { driver.name }
-              </p>
-            </div> */}
           </div>
           <RefreshIndicator
             isFetching={ isFetching }
@@ -815,9 +969,9 @@ function DriverDetailsPage() {
           />
         </div>
 
-        <Card className="">
+        <Card className="gap-0 rounded-xl py-0 shadow-card ring-slate-200">
           <CardContent className="px-5 pt-6">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
               <div className="flex min-w-0 items-start gap-5">
                 { hasValue(profilePhotoUrl) ? (
                   <button
@@ -846,10 +1000,14 @@ function DriverDetailsPage() {
                 ) }
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-3xl font-semibold tracking-[-0.03em] text-slate-900">
+                    <h1 className="text-2xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-3xl">
                       { driver.name }
                     </h1>
                     <StatusPill label={ statusLabel } tone={ statusTone } />
+                    <StatusPill
+                      label={ driver.isActive ? "Active" : "Inactive" }
+                      tone={ driver.isActive ? "emerald" : "slate" }
+                    />
                     { driver.hasIssues === true && (
                       <StatusPill
                         label="Flagged"
@@ -858,16 +1016,11 @@ function DriverDetailsPage() {
                       />
                     ) }
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span>{ driver.isActive ? "Active account" : "Inactive account" }</span>
-                    {/* */ }
-                    { joinedRelative && <span>Joined { joinedRelative }</span> }
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
                     { phone && (
                       <a
                         href={ `tel:${encodeURIComponent(phone)}` }
-                        className="inline-flex items-center gap-2 bg-none px-2.5 py-1.5 text-sm font-medium text-slate-700  transition-colors hover:text-slate-900"
+                        className="inline-flex items-center gap-2 transition-colors hover:text-slate-900"
                       >
                         <Phone className="size-4 text-slate-400" aria-hidden="true" />
                         { phone }
@@ -876,36 +1029,17 @@ function DriverDetailsPage() {
                     { email && (
                       <a
                         href={ `mailto:${encodeURIComponent(email)}` }
-                        className="inline-flex items-center gap-2 bg-none px-2.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:text-slate-900"
+                        className="inline-flex min-w-0 items-center gap-2 transition-colors hover:text-slate-900"
                       >
-                        <Mail className="size-4 text-slate-400" aria-hidden="true" />
-                        { email }
+                        <Mail className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                        <span className="min-w-0 wrap-break-words">{ email }</span>
                       </a>
                     ) }
                   </div>
+                  <div className="mt-1 text-xs text-slate-500">
+                    Joined { displayValue(driver.joined) }
+                  </div>
                 </div>
-              </div>
-
-              <div className="grid w-full gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200/70 shadow-card sm:grid-cols-3 lg:w-150">
-                <Metric
-                  label="Rating"
-                  value={
-                    numericValue(driver.rating) > 0
-                      ? `${Number(driver.rating).toFixed(1)} / 5`
-                      : "—"
-                  }
-                  detail={
-                    driver.ratingCount > 0
-                      ? `${driver.ratingCount} ratings`
-                      : null
-                  }
-                />
-                <Metric label="Rides" value={ displayValue(driver.rides) } detail={ null } />
-                <Metric
-                  label="Drives"
-                  value={ hasValue(totalDrives) ? displayValue(totalDrives) : "—" }
-                  detail={ null }
-                />
               </div>
             </div>
 
@@ -945,6 +1079,40 @@ function DriverDetailsPage() {
                 </div>
               ) }
           </CardContent>
+          <div className="grid gap-px border-t border-slate-200 bg-slate-200/70 sm:grid-cols-2 md:grid-cols-4">
+              <Metric
+                label="Total rides"
+                value={ displayValue(driver.rides) }
+                detail={ null }
+              />
+              <Metric
+                label="Rating"
+                value={
+                  numericValue(driver.rating) > 0
+                    ? `${Number(driver.rating).toFixed(1)} / 5`
+                    : "—"
+                }
+                detail={
+                  driver.ratingCount > 0
+                    ? `${driver.ratingCount} ratings`
+                    : null
+                }
+              />
+              <Metric
+                label="Total drives"
+                value={ hasValue(totalDrives) ? displayValue(totalDrives) : "—" }
+                detail={ null }
+              />
+              <Metric
+                label="Documents"
+                value={ documentsMetric }
+                detail={
+                  driver.allDocumentsVerified === true
+                    ? "Verified"
+                    : "Verified documents"
+                }
+              />
+          </div>
 
           <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -1072,8 +1240,292 @@ function DriverDetailsPage() {
           </CardFooter>
         </Card>
 
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="min-w-0 space-y-6">
+        <Tabs
+          value={ activeTab }
+          onValueChange={ setActiveTab }
+          className="gap-5"
+        >
+          <TabsList className="w-full justify-start gap-5 overflow-x-auto rounded-none border-b border-slate-200 bg-transparent p-0 text-slate-500">
+            { [
+              ["overview", "Overview"],
+              ["documents", "Documents"],
+              ["vehicles", "Vehicles"],
+              ["trips", "Trips"],
+              ["earnings", "Earnings"],
+              ["activity", "Activity"],
+            ].map(([value, label]) => (
+              <TabsTrigger
+                key={ value }
+                value={ value }
+                className="h-11 shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-1 text-sm text-slate-500 shadow-none data-[state=active]:border-slate-900 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-slate-900 data-[state=active]:shadow-none"
+              >
+                { label }
+              </TabsTrigger>
+            )) }
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+              <DetailSection
+                icon={ UserRound }
+                title="Driver information"
+                description="Contact and account details on file."
+              >
+                <dl className="grid gap-x-8 sm:grid-cols-2">
+                  <InfoField label="Name" value={ driver.name } />
+                  <InfoField label="Email" value={ email } />
+                  <InfoField label="Phone" value={ phone } />
+                  <InfoField label="Registration date" value={ driver.joined } />
+                  <InfoField
+                    label="Last activity"
+                    value={
+                      driver.lastActivity
+                        ? formatRelative(driver.lastActivity)
+                        : null
+                    }
+                  />
+                </dl>
+              </DetailSection>
+
+              <DetailSection
+                icon={ ShieldAlert }
+                title="Verification"
+                description="Driver status and document review progress."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={ () => setActiveTab("documents") }
+                  >
+                    View documents
+                    <ArrowUpRight aria-hidden="true" />
+                  </Button>
+                }
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill label={ statusLabel } tone={ statusTone } />
+                  <StatusPill
+                    label={ driver.isActive ? "Active" : "Inactive" }
+                    tone={ driver.isActive ? "emerald" : "slate" }
+                  />
+                </div>
+                <p className="mt-4 text-sm font-medium text-slate-800">
+                  { totalDocumentCount > 0
+                    ? `${verifiedDocumentCount} of ${totalDocumentCount} documents verified`
+                    : "No documents submitted yet" }
+                </p>
+                { hasMissingDocuments && (
+                  <p className="mt-1 text-xs text-amber-700">
+                    { missingDocuments.length } required document
+                    { missingDocuments.length === 1 ? "" : "s" } missing
+                  </p>
+                ) }
+              </DetailSection>
+            </div>
+
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)]">
+              <DetailSection
+                icon={ CarFront }
+                title="Vehicle information"
+                description="Primary vehicle and regulatory status."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={ () => setActiveTab("vehicles") }
+                  >
+                    View vehicles
+                    <ArrowUpRight aria-hidden="true" />
+                  </Button>
+                }
+              >
+                { primaryVehicle ? (
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    { primaryVehiclePhoto ? (
+                      <button
+                        type="button"
+                        onClick={ () =>
+                          setLightboxPhoto({
+                            label: `${primaryVehicleName || "Vehicle"} photo`,
+                            url: primaryVehiclePhoto.url,
+                          })
+                        }
+                        className="size-24 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                      >
+                        <img
+                          src={ primaryVehiclePhoto.url }
+                          alt={ `${primaryVehicleName || "Vehicle"} photo` }
+                          loading="lazy"
+                          className="size-full object-cover"
+                        />
+                      </button>
+                    ) : (
+                      <div className="flex size-24 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                        <CarFront className="size-8" aria-hidden="true" />
+                      </div>
+                    ) }
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-semibold text-slate-900">
+                        { displayValue(primaryVehicleName) }
+                      </h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        { displayValue(primaryVehicle.plate_number) }
+                      </p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        { [
+                          primaryVehicle.color,
+                          primaryVehicle.year,
+                          hasValue(primaryVehicle.available_seats)
+                            ? `${primaryVehicle.available_seats} seats`
+                            : null,
+                        ]
+                          .filter(hasValue)
+                          .map(displayValue)
+                          .join(" | ") || "Vehicle details unavailable" }
+                      </p>
+                    </div>
+                    <StatusPill
+                      label={ `LATRA: ${driverSubmittedToLatra ? "Submitted" : "Not submitted"}` }
+                      tone={ driverSubmittedToLatra ? "emerald" : "slate" }
+                    />
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={ CarFront }
+                    title="No vehicles registered"
+                    description="No vehicle records were returned for this driver."
+                  />
+                ) }
+              </DetailSection>
+
+              <DetailSection
+                icon={ FileText }
+                title="Recent documents"
+                description="The latest documents submitted by this driver."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={ () => setActiveTab("documents") }
+                  >
+                    All documents
+                    <ArrowUpRight aria-hidden="true" />
+                  </Button>
+                }
+              >
+                { items.length === 0 ? (
+                  <EmptyState
+                    icon={ FileText }
+                    title="No documents uploaded"
+                    description={
+                      hasMissingDocuments
+                        ? "Required documents are still missing."
+                        : null
+                    }
+                  />
+                ) : (
+                  <ul className="grid gap-3 md:grid-cols-3">
+                    { items.slice(0, 3).map((document) => (
+                      <li
+                        key={ document.id ?? document.fileName }
+                        className="rounded-lg border border-slate-200 bg-white p-4"
+                      >
+                        <p className="text-sm font-semibold text-slate-800">
+                          { document.typeLabel }
+                        </p>
+                        <div className="mt-2">
+                          <StatusPill
+                            label={ document.status }
+                            tone={
+                              document.isApproved
+                                ? "emerald"
+                                : document.isRejected
+                                  ? "rose"
+                                  : "amber"
+                            }
+                          />
+                        </div>
+                      </li>
+                    )) }
+                  </ul>
+                ) }
+              </DetailSection>
+            </div>
+
+            <DetailSection
+              icon={ ShieldAlert }
+              title="LATRA compliance"
+              description="Regulatory submission status for this driver."
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill label={ latraLabel } tone={ latraTone } />
+              </div>
+              <dl className="mt-4 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+                <InfoField
+                  label="Submitted to LATRA"
+                  value={ driverSubmittedToLatra ? "Submitted" : "Not submitted" }
+                />
+                <InfoField
+                  label="Submitted at"
+                  value={
+                    hasValue(latra.submittedAt)
+                      ? formatDateTime(latra.submittedAt)
+                      : null
+                  }
+                />
+                <InfoField
+                  label="LATRA status"
+                  value={
+                    hasValue(latra.submissionStatus)
+                      ? titleCaseText(latra.submissionStatus)
+                      : null
+                  }
+                />
+                <InfoField
+                  label="Reference number"
+                  value={ latra.referenceNumber }
+                />
+                <InfoField label="Error message" value={ latra.errorMessage } />
+              </dl>
+              { !hasValue(latra.submitted) &&
+                !hasValue(latra.submissionStatus) &&
+                !hasValue(latra.errorMessage) && (
+                  <p className="mt-3 text-xs text-slate-500">
+                    No LATRA submission data was returned.
+                  </p>
+                ) }
+              { canSubmitDriverToLatra && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                  <p className="text-xs text-slate-500">
+                    Submit this driver to LATRA.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={ submittingThisDriver }
+                    onClick={ handleSubmitDriverToLatra }
+                  >
+                    { submittingThisDriver ? "Submitting..." : "Submit to LATRA" }
+                  </Button>
+                </div>
+              ) }
+            </DetailSection>
+          </TabsContent>
+
+          { activeTab !== "overview" && (
+            <TabsContent value={ activeTab } className="space-y-6">
+              <div
+                className={ `grid grid-cols-1 items-start gap-6 ${
+                  ["documents", "vehicles", "activity"].includes(activeTab)
+                    ? ""
+                    : "hidden"
+                }` }
+              >
+                <div className={ `min-w-0 space-y-6 ${activeTab === "activity" ? "hidden" : ""}` }>
+                  { activeTab === "documents" && (
             <DetailSection
               id="driver-documents"
               icon={ FileText }
@@ -1182,7 +1634,9 @@ function DriverDetailsPage() {
                 </ul>
               ) }
             </DetailSection>
+                  ) }
 
+                  { activeTab === "vehicles" && (
             <DetailSection
               icon={ CarFront }
               title="Vehicle & media"
@@ -1387,9 +1841,11 @@ function DriverDetailsPage() {
                 </div>
               ) }
             </DetailSection>
-          </div>
+                  ) }
+                </div>
 
-          <div className="min-w-0 space-y-6 xl:sticky xl:top-5 xl:self-start">
+                <div className={ `min-w-0 space-y-6 ${activeTab !== "activity" ? "hidden" : ""}` }>
+                  { activeTab === "activity" && (
             <DetailSection
               icon={ UserRound }
               title="Identity & contact"
@@ -1409,66 +1865,9 @@ function DriverDetailsPage() {
                 />
               ) }
             </DetailSection>
+                  ) }
 
-            <DetailSection
-              icon={ ShieldAlert }
-              title="LATRA compliance"
-              description="Regulatory submission status for this driver."
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusPill label={ latraLabel } tone={ latraTone } />
-              </div>
-              <dl className="mt-4 grid gap-x-6">
-                <InfoField
-                  label="Submitted to LATRA"
-                  value={ driverSubmittedToLatra ? "Submitted" : "Not submitted" }
-                />
-                <InfoField
-                  label="Submitted at"
-                  value={
-                    hasValue(latra.submittedAt)
-                      ? formatDateTime(latra.submittedAt)
-                      : null
-                  }
-                />
-                <InfoField
-                  label="LATRA status"
-                  value={
-                    hasValue(latra.submissionStatus)
-                      ? titleCaseText(latra.submissionStatus)
-                      : null
-                  }
-                />
-                <InfoField
-                  label="Reference number"
-                  value={ latra.referenceNumber }
-                />
-                <InfoField label="Error message" value={ latra.errorMessage } />
-              </dl>
-              { !hasValue(latra.submitted) &&
-                !hasValue(latra.submissionStatus) &&
-                !hasValue(latra.errorMessage) && (
-                  <p className="mt-3 text-xs text-slate-500">
-                    No LATRA submission data was returned.
-                  </p>
-                ) }
-              { canSubmitDriverToLatra && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                  <p className="text-xs text-slate-500">
-                    Submit this driver to LATRA.
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={ submittingThisDriver }
-                    onClick={ handleSubmitDriverToLatra }
-                  >
-                    { submittingThisDriver ? "Submitting..." : "Submit to LATRA" }
-                  </Button>
-                </div>
-              ) }
-            </DetailSection>
-
+                  { activeTab === "activity" && (
             <DetailSection
               icon={ Clock3 }
               title="Activity & payouts"
@@ -1500,8 +1899,25 @@ function DriverDetailsPage() {
                 />
               ) }
             </DetailSection>
-          </div>
-        </div>
+                  ) }
+                </div>
+              </div>
+              { activeTab === "trips" && (
+                <DriverTripsPanel
+                  driverId={ driverId }
+                  onViewAll={ navigateToRides }
+                />
+              ) }
+              { activeTab === "earnings" && (
+                <DriverEarningsPanel
+                  driverId={ driverId }
+                  payoutRows={ payoutRows }
+                  onViewAll={ navigateToPayouts }
+                />
+              ) }
+            </TabsContent>
+          ) }
+        </Tabs>
       </div>
 
       <Can permission={ PERMISSIONS.DRIVERS_DOCUMENTS_REVIEW }>
