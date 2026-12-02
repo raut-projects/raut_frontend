@@ -277,21 +277,6 @@ function Rides() {
             />
             Only disputed
           </label>
-          <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={
-                selectedEligibleCount === 0 || submitTripsToLatra.isPending
-              }
-              onClick={ submitSelectedRides }
-            >
-              { submitTripsToLatra.isPending
-                ? "Submitting..."
-                : `Submit selected to LATRA (${selectedEligibleCount})` }
-            </Button>
-          </Can>
         </div>
       </div>
 
@@ -327,6 +312,34 @@ function Rides() {
             updatedAt={ dataUpdatedAt }
             onRefresh={ refetch }
           />
+          { selectedRideIds.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <span className="text-xs font-semibold text-slate-600">
+                { selectedRideIds.size } selected
+              </span>
+              <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
+                <button
+                  type="button"
+                  onClick={ submitSelectedRides }
+                  disabled={
+                    selectedEligibleCount === 0 || submitTripsToLatra.isPending
+                  }
+                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  { submitTripsToLatra.isPending
+                    ? "Submitting..."
+                    : `Submit to LATRA` }
+                </button>
+              </Can>
+              <button
+                type="button"
+                onClick={ () => setSelectedRideIds(new Set()) }
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Clear
+              </button>
+            </div>
+          ) }
         </div>
         <Table className="min-w-full">
           <TableHeader className="bg-slate-50 [&_tr]:border-slate-200">
