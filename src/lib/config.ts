@@ -113,6 +113,7 @@ export const API_ROUTES = {
   latraLevyRemittanceVerify: (remittanceId) =>
     `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/verify`,
   rides: "/admin/rides",
+  rideDetail: (rideId: string) => `/admin/rides/${encodeURIComponent(rideId)}`,
 
   // live ride APIs
   liveRides: "/admin/rides/live",
@@ -134,12 +135,12 @@ export const API_ROUTES = {
     `/admin/rides/${encodeURIComponent(rideId)}/escalate`,
 
   // ride API endpoints
-  // rideDispute: (rideId: string) =>
-  //   `/admin/rides/${encodeURIComponent(rideId)}/dispute`,
-  // rideResolveDispute: (rideId: string) =>
-  //   `/admin/rides/${encodeURIComponent(rideId)}/resolve-dispute`,
-  // rideRefund: (rideId: string) =>
-  //   `/admin/rides/${encodeURIComponent(rideId)}/refund`,
+  rideDispute: (rideId: string) =>
+    `/admin/rides/${encodeURIComponent(rideId)}/dispute`,
+  rideResolveDispute: (rideId: string) =>
+    `/admin/rides/${encodeURIComponent(rideId)}/resolve-dispute`,
+  rideRefund: (rideId: string) =>
+    `/admin/rides/${encodeURIComponent(rideId)}/refund`,
   routes: "/admin/routes",
   documents: "/admin/documents",
   transactions: "/admin/transactions",

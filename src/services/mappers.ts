@@ -724,6 +724,33 @@ export const mapPayout = (payout) => {
   };
 };
 
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const nullableNumber = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+};
+
+const nullableString = (value: unknown) => {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text ? text : null;
+};
+
+const displayOrEmpty = (value: unknown) => {
+  const text = nullableString(value);
+  return text ?? EMPTY;
+};
+
+const titleize = (value: unknown, fallback = EMPTY) => {
+  const text = nullableString(value);
+  return text ? titleCase(text) : fallback;
+};
+
 export const mapRide = (ride) => {
   const statusKey = ride?.status ?? "requested";
   const pickup =
@@ -770,6 +797,182 @@ export const mapRide = (ride) => {
     latraSubmitter: Boolean(
       ride.latra_submitter ?? ride?.latra_submitted ?? false,
     ),
+  };
+};
+
+export const mapRideDetail = (raw: unknown) => {
+  const ride = asRecord(raw) ?? {};
+  const pricing = asRecord(ride.pricing_breakdown);
+  const pricingBase = asRecord(pricing?.base_calculation);
+  const pricingFinancial = asRecord(pricing?.financial_summary);
+  const pricingReconciliation = asRecord(pricing?.reconciliation);
+
+  const statusKey = String(ride.status ?? "requested").toLowerCase();
+  const status = RIDE_STATUS_LABELS[statusKey] ?? titleCase(statusKey);
+  const mode = String(ride.mode ?? "").toLowerCase();
+  const modeLabel = mode ? titleCase(mode) : EMPTY;
+  const rideId = nullableString(ride.id);
+  const createdAt = nullableString(ride.created_at);
+  const requestedAt = nullableString(ride.requested_at);
+
+  const timelineSpecs = [
+    { key: "requested", label: "Ride Requested", value: ride.requested_at },
+    { key: "accepted", label: "Ride Accepted", value: ride.accepted_at },
+    { key: "arrived", label: "Driver Arrived", value: ride.arrived_at },
+    { key: "picked_up", label: "Passenger Picked Up", value: ride.picked_up_at },
+    {
+      key: "dropped_off",
+      label: "Passenger Dropped Off",
+      value: ride.dropped_off_at,
+    },
+    { key: "completed", label: "Ride Completed", value: ride.completed_at },
+    { key: "cancelled", label: "Ride Cancelled", value: ride.cancelled_at },
+  ] as const;
+
+  const timelineEvents = timelineSpecs.map((item) => {
+    const at = nullableString(item.value);
+    const atLabel = at ? formatDateTime(at) : "Unavailable";
+    const cancelled = item.key === "cancelled";
+    const state: "complete" | "pending" | "cancelled" | "unavailable" = cancelled
+      ? statusKey === "cancelled" || Boolean(at)
+        ? "cancelled"
+        : "unavailable"
+      : at
+        ? "complete"
+        : "pending";
+    return {
+      key: item.key,
+      label: item.label,
+      at,
+      atLabel,
+      state,
+    };
+  });
+
+  const financial = {
+    riderPayableTzs: nullableNumber(ride.rider_payable_tzs),
+    driverEarningTzs: nullableNumber(ride.driver_earning_tzs),
+    platformCommissionTzs: nullableNumber(ride.platform_commission_tzs),
+    platformSubsidyTzs: nullableNumber(ride.platform_subsidy_tzs),
+    promoDiscountTzs: nullableNumber(ride.promo_discount_tzs),
+    latraLevyTzs: nullableNumber(ride.latra_levy_tzs),
+  };
+
+  return {
+    overview: {
+      id: rideId,
+      displayId: shortId(rideId, "RID"),
+      status,
+      statusKey,
+      mode,
+      modeLabel,
+      seatsRequested: Number(ride.seats_requested ?? 0) || 0,
+      isShared: Boolean(ride.is_shared),
+      createdAt,
+      createdAtLabel: createdAt ? formatDateTime(createdAt) : EMPTY,
+      requestedAt,
+      requestedAtLabel: requestedAt ? formatDateTime(requestedAt) : EMPTY,
+    },
+    rider: {
+      id: nullableString(ride.rider_id),
+      name: displayOrEmpty(ride.rider_name),
+      phone: displayOrEmpty(ride.rider_phone),
+    },
+    driver: {
+      id: nullableString(ride.driver_id),
+      assignedId: nullableString(ride.assigned_driver_id),
+      name: nullableString(ride.driver_name),
+      phone: nullableString(ride.driver_phone),
+      isAssigned: Boolean(nullableString(ride.driver_id) ?? nullableString(ride.driver_name)),
+      vehicleId: nullableString(ride.vehicle_id),
+      vehicleMake: nullableString(ride.vehicle_make),
+      vehicleModel: nullableString(ride.vehicle_model),
+      vehiclePlate: nullableString(ride.vehicle_plate),
+      vehicleType: nullableString(ride.vehicle_type),
+    },
+    journey: {
+      pickupName: displayOrEmpty(ride.pickup_name),
+      dropoffName: displayOrEmpty(ride.dropoff_name),
+      pickupLat: nullableNumber(ride.pickup_lat),
+      pickupLng: nullableNumber(ride.pickup_lng),
+      dropoffLat: nullableNumber(ride.dropoff_lat),
+      dropoffLng: nullableNumber(ride.dropoff_lng),
+      routeId: nullableString(ride.route_id),
+      driverRoutePolyline: nullableString(ride.driver_route_polyline),
+      driverRouteUpdatedAt: nullableString(ride.driver_route_updated_at),
+    },
+    financial,
+    payment: {
+      method: titleize(ride.payment_method),
+      status: titleize(ride.payment_status),
+    },
+    pricingBreakdown: pricing
+      ? {
+          source: nullableString(pricing.source),
+          quoteId: nullableString(pricing.quote_id),
+          rideType: nullableString(pricing.ride_type),
+          schemaVersion: nullableNumber(pricing.schema_version),
+          calculationTimestamp: nullableString(pricing.calculation_timestamp),
+          baseCalculation: pricingBase
+            ? {
+                vehicleType: nullableString(pricingBase.vehicle_type),
+                fareAmountTzs: nullableNumber(pricingBase.fare_amount_tzs),
+                platformFeeTzs: nullableNumber(pricingBase.platform_fee_tzs),
+                driverEarningTzs: nullableNumber(pricingBase.driver_earning_tzs),
+                segmentDistanceM: nullableNumber(pricingBase.segment_distance_m),
+              }
+            : null,
+          financialSummary: pricingFinancial
+            ? {
+                riderPayableTzs: nullableNumber(pricingFinancial.rider_payable_tzs),
+                driverEarningTzs: nullableNumber(pricingFinancial.driver_earning_tzs),
+                platformCommissionTzs: nullableNumber(pricingFinancial.platform_commission_tzs),
+                platformSubsidyTzs: nullableNumber(pricingFinancial.platform_subsidy_tzs),
+                promoDiscountTzs: nullableNumber(pricingFinancial.promo_discount_tzs),
+                latraLevyTzs: nullableNumber(pricingFinancial.latra_levy_tzs),
+              }
+            : null,
+          reconciliation: pricingReconciliation
+            ? {
+                balanced:
+                  typeof pricingReconciliation.balanced === "boolean"
+                    ? pricingReconciliation.balanced
+                    : null,
+                equation: nullableString(pricingReconciliation.equation),
+                leftSide: nullableNumber(pricingReconciliation.left_side),
+                rightSide: nullableNumber(pricingReconciliation.right_side),
+              }
+            : null,
+          promotionsApplied: Array.isArray(pricing.promotions_applied)
+            ? pricing.promotions_applied
+            : [],
+        }
+      : null,
+    timeline: {
+      events: timelineEvents,
+      cancelledBy: nullableString(ride.cancelled_by),
+      cancellationReason: nullableString(ride.cancellation_reason),
+    },
+    compliance: {
+      latraSubmitted:
+        typeof ride.latra_submitted === "boolean" ? ride.latra_submitted : null,
+      latraSubmittedAt: nullableString(ride.latra_submitted_at),
+      latraSubmissionStatus: nullableString(ride.latra_submission_status),
+      latraReferenceNumber: nullableString(ride.latra_reference_number),
+      latraErrorMessage: nullableString(ride.latra_error_message),
+    },
+    technical: {
+      quoteId: nullableString(ride.quote_id),
+      parentRideId: nullableString(ride.parent_ride_id),
+      shareCode: nullableString(ride.share_code),
+      coRiders: ride.co_riders ?? null,
+      isShared: Boolean(ride.is_shared),
+      seatsRequested: Number(ride.seats_requested ?? 0) || 0,
+      routeId: nullableString(ride.route_id),
+      driverRoutePolyline: nullableString(ride.driver_route_polyline),
+      driverRouteUpdatedAt: nullableString(ride.driver_route_updated_at),
+    },
+    raw: ride,
   };
 };
 

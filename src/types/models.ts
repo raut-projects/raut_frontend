@@ -113,3 +113,134 @@ export interface AuthUser {
   permissions?: string[];
   [key: string]: unknown;
 }
+
+export interface RideDetailOverview {
+  id: string | null;
+  displayId: string;
+  status: string;
+  statusKey: string;
+  mode: string;
+  modeLabel: string;
+  seatsRequested: number;
+  isShared: boolean;
+  createdAt: string | null;
+  createdAtLabel: string;
+  requestedAt: string | null;
+  requestedAtLabel: string;
+}
+
+export interface RideDetailRider {
+  id: string | null;
+  name: string;
+  phone: string;
+}
+
+export interface RideDetailDriver {
+  id: string | null;
+  assignedId: string | null;
+  name: string | null;
+  phone: string | null;
+  isAssigned: boolean;
+  vehicleId: string | null;
+  vehicleMake: string | null;
+  vehicleModel: string | null;
+  vehiclePlate: string | null;
+  vehicleType: string | null;
+}
+
+export interface RideDetailJourney {
+  pickupName: string;
+  dropoffName: string;
+  pickupLat: number | null;
+  pickupLng: number | null;
+  dropoffLat: number | null;
+  dropoffLng: number | null;
+  routeId: string | null;
+  driverRoutePolyline: string | null;
+  driverRouteUpdatedAt: string | null;
+}
+
+export interface RideDetailFinancialSummary {
+  riderPayableTzs: number | null;
+  driverEarningTzs: number | null;
+  platformCommissionTzs: number | null;
+  platformSubsidyTzs: number | null;
+  promoDiscountTzs: number | null;
+  latraLevyTzs: number | null;
+}
+
+export interface RideDetailPayment {
+  method: string;
+  status: string;
+}
+
+export interface RideDetailPricingBreakdown {
+  source: string | null;
+  quoteId: string | null;
+  rideType: string | null;
+  schemaVersion: number | null;
+  calculationTimestamp: string | null;
+  baseCalculation: {
+    vehicleType: string | null;
+    fareAmountTzs: number | null;
+    platformFeeTzs: number | null;
+    driverEarningTzs: number | null;
+    segmentDistanceM: number | null;
+  } | null;
+  financialSummary: RideDetailFinancialSummary | null;
+  reconciliation: {
+    balanced: boolean | null;
+    equation: string | null;
+    leftSide: number | null;
+    rightSide: number | null;
+  } | null;
+  promotionsApplied: unknown[];
+}
+
+export interface RideDetailTimelineEvent {
+  key: string;
+  label: string;
+  at: string | null;
+  atLabel: string;
+  state: "complete" | "pending" | "cancelled" | "unavailable";
+}
+
+export interface RideDetailTimeline {
+  events: RideDetailTimelineEvent[];
+  cancelledBy: string | null;
+  cancellationReason: string | null;
+}
+
+export interface RideDetailCompliance {
+  latraSubmitted: boolean | null;
+  latraSubmittedAt: string | null;
+  latraSubmissionStatus: string | null;
+  latraReferenceNumber: string | null;
+  latraErrorMessage: string | null;
+}
+
+export interface RideDetailTechnical {
+  quoteId: string | null;
+  parentRideId: string | null;
+  shareCode: string | null;
+  coRiders: unknown;
+  isShared: boolean;
+  seatsRequested: number;
+  routeId: string | null;
+  driverRoutePolyline: string | null;
+  driverRouteUpdatedAt: string | null;
+}
+
+export interface RideDetail {
+  overview: RideDetailOverview;
+  rider: RideDetailRider;
+  driver: RideDetailDriver;
+  journey: RideDetailJourney;
+  financial: RideDetailFinancialSummary;
+  payment: RideDetailPayment;
+  pricingBreakdown: RideDetailPricingBreakdown | null;
+  timeline: RideDetailTimeline;
+  compliance: RideDetailCompliance;
+  technical: RideDetailTechnical;
+  raw: Record<string, unknown>;
+}

@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Can } from "@/components/Can";
 import { ReasonDialog } from "@/components/reasonDialog";
-import ViewRidePanel from "@/components/viewRidePanel";
+
 import { useRideSummary, useRides } from "@/hooks/useRides";
 import { useDrivers } from "@/hooks/useDrivers";
 import { useCancelRide, useSubmitTripToLatra, useSubmitTripsToLatra } from "@/hooks/useAdminActions";
@@ -71,7 +71,6 @@ function Rides() {
   const [from, setFrom] = usePageViewField("rides", "from");
   const [to, setTo] = usePageViewField("rides", "to");
   const [page, setPage] = usePageViewField("rides", "page");
-  const [viewTarget, setViewTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [onlyDisputed, setOnlyDisputed] = useState(() => disputeTab);
@@ -386,12 +385,12 @@ function Rides() {
               { rides.map((ride) => (
                 <TableRow
                   key={ ride.id }
-                  onClick={ () => setViewTarget(ride) }
+                  onClick={ () => router.push(`/rides/${ride.rideId}`) }
                   onKeyDown={ (event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setViewTarget(ride);
+                      router.push(`/rides/${ride.rideId}`);
                     }
                   } }
                   tabIndex={ 0 }
@@ -465,7 +464,7 @@ function Rides() {
                         className="w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-elevated ring-0"
                       >
                         <DropdownMenuItem
-                          onSelect={ () => setViewTarget(ride) }
+                          onSelect={ () => router.push(`/rides/${ride.rideId}`) }
                           className="px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:bg-slate-50 focus:text-slate-700"
                         >
                           View
@@ -576,22 +575,6 @@ function Rides() {
           </div>
         </div>
       </div>
-
-      <ViewRidePanel
-        open={ Boolean(viewTarget) }
-        onClose={ () => setViewTarget(null) }
-        ride={ viewTarget }
-        onSubmitToLatra={ () => {
-          if (!viewTarget) return;
-          submitTripToLatra.mutate({ rideId: viewTarget.rideId });
-        } }
-        isSubmittingToLatra={
-          submitTripToLatra.isPending &&
-          Boolean(viewTarget) &&
-          String(submitTripToLatra.variables?.rideId) ===
-          String(viewTarget?.rideId)
-        }
-      />
 
       <ReasonDialog
         open={ Boolean(cancelTarget) }

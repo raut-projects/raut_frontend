@@ -25,6 +25,7 @@ export const queryKeys = {
     lists: () => ["rides", "list"],
     list: (params) => ["rides", "list", params],
     summary: ["rides", "summary"],
+    detail: (rideId: string) => ["rides", "detail", rideId],
     dispute: (rideId: string) => ["rides", "dispute", rideId],
   },
   liveRides: {

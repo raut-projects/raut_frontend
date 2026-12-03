@@ -303,5 +303,7 @@ export async function getOnboardingStats(): Promise<OnboardingStatsResponse> {
 export async function getOnboardingUsers(
   params: GetOnboardingUsersParams,
 ): Promise<OnboardingUsersResponse> {
-  return apiGet(API_ROUTES.onboardingUsers, { params });
+  return apiGet(API_ROUTES.onboardingUsers, {
+    params: params as unknown as Record<string, unknown>,
+  });
 }
