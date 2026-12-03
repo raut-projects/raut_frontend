@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useToast } from "@/components/toastContext";
 import { useLiveRides } from "@/hooks/useLiveRides";
 import { useGoogleMaps } from "@/hooks/useGoogleMaps";
@@ -18,12 +18,18 @@ import {
 import RideHistoryTimeline from "@/components/liveRides/RideHistoryTimeline";
 
 import { useLiveRidesStore } from "@/store/liveRidesStore";
-import { Map, RefreshCw } from "lucide-react";
+import { listLiveRides } from "@/services/liveRides";
+import { Activity, AlertTriangle, ArrowUpRight, MapPinned, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatAgo } from "@/lib/liveRides";
-import { AlertTriangle } from "lucide-react";
+import {
+  formatAgo,
+  formatEta,
+  formatMoneyTZS,
+  LIVE_RIDE_STATUS_LABELS,
+} from "@/lib/liveRides";
+import type { LiveRide } from "@/lib/liveRides";
 import SidePanel from "@/components/SidePanel";
 
 type RefundOption = "full" | "partial" | "none";
@@ -75,12 +81,12 @@ export default function LiveRidesPage() {
     getHistory,
   } = useLiveRides();
 
-  // Cancel ride consts
   const { status: mapsStatus, google } = useGoogleMaps();
   const mapsReady = mapsStatus === "ready" && !!google;
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailRideId, setDetailRideId] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [contactRideId, setContactRideId] = useState<string | null>(null);
   const [flagOpen, setFlagOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [escalateOpen, setEscalateOpen] = useState(false);
@@ -96,22 +102,52 @@ export default function LiveRidesPage() {
   const [notePending, setNotePending] = useState(false);
 
   const selectedRide = filtered.find((r) => r.id === selectedRideId);
+  const contactRide = filtered.find((r) => r.id === contactRideId);
+  const filteredIssueCount = filtered.filter((r) => r.hasIssue).length;
 
-  const handleViewDetails = useCallback((ride) => {
+  useEffect(() => {
+    if (filtered.length === 0) {
+      if (selectedRideId) {
+        selectRide(null);
+      }
+      return;
+    }
+
+    if (!selectedRideId || !filtered.some((ride) => ride.id === selectedRideId)) {
+      selectRide(filtered[0].id);
+    }
+  }, [filtered, selectedRideId, selectRide]);
+
+  const handleSelectRide = useCallback((ride: LiveRide) => {
     selectRide(ride.id);
-    setDetailOpen(true);
+    setDetailRideId(null);
   }, [selectRide]);
 
-  const handleContact = useCallback((ride) => {
-    setContactOpen(true);
-  }, []);
+  const handleMapRideClick = useCallback((rideId: string) => {
+    const ride = filtered.find((item) => item.id === rideId);
+    if (ride) {
+      selectRide(ride.id);
+      setDetailRideId(null);
+    }
+  }, [filtered, selectRide]);
 
-  const handleCancel = useCallback((ride) => {
+  const handleViewDetails = useCallback((ride: LiveRide) => {
+    selectRide(ride.id);
+    setDetailRideId(ride.id);
+  }, [selectRide]);
+
+  const handleContact = useCallback((ride: LiveRide) => {
+    selectRide(ride.id);
+    setContactRideId(ride.id);
+    setContactOpen(true);
+  }, [selectRide]);
+
+  const handleCancel = useCallback((ride: LiveRide) => {
     setCancelRideId(ride.id);
     setCancelOpen(true);
-  }, []);
+  }, [setCancelRideId, setCancelOpen]);
 
-  const handleFlag = useCallback((ride) => {
+  const handleFlag = useCallback((_ride: LiveRide) => {
     setFlagOpen(true);
   }, []);
 
@@ -181,20 +217,43 @@ export default function LiveRidesPage() {
 
   const [refreshing, setRefreshing] = useState(false);
   const rides = useLiveRidesStore((s) => s.rides);
-  const setConn = useLiveRidesStore((s) => s.setConnection);
+  const setRides = useLiveRidesStore((s) => s.setRides);
+  const setLastUpdatedAt = useLiveRidesStore((s) => s.setLastUpdatedAt);
   const activeCount = rides.filter((r) => r.status !== "completed").length;
   const issueCount = rides.filter((r) => r.hasIssue).length;
 
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      setConn("connecting");
-      await new Promise((r) => setTimeout(r, 800));
-      setConn("connected");
+      const refreshedRides = await listLiveRides({
+        status,
+        type,
+        driverQuery,
+        customerQuery,
+        rideId,
+        issuesOnly,
+      });
+      setRides(refreshedRides);
+      setLastUpdatedAt(new Date().toISOString());
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not refresh live rides.");
     } finally {
       setRefreshing(false);
     }
   };
+
+  const connectionLabel = connection === "mock"
+    ? "Demo feed"
+    : connection === "connected"
+      ? "Connected"
+      : connection === "connecting"
+        ? "Connecting"
+        : "Disconnected";
+  const connectionTone = connection === "disconnected"
+    ? "bg-rose-50 text-rose-700"
+    : connection === "connecting"
+      ? "bg-amber-50 text-amber-700"
+      : "bg-emerald-50 text-emerald-700";
 
   const [reason, setReason] = useState<"driver_unavailable" | "rider_request" | "safety_concern" | "system_error" | "other">("driver_unavailable");
   const [otherReason, setOtherReason] = useState("");
@@ -212,115 +271,130 @@ export default function LiveRidesPage() {
     setRefund("full");
     setPartialPercent(50);
     setPenalizeDriver(false);
-  }, []);
+  }, [
+    setCancelOpen,
+    setCancelRideId,
+    setReason,
+    setOtherReason,
+    setRefund,
+    setPartialPercent,
+    setPenalizeDriver,
+  ]);
 
   return (
-    <div className="space-y-0">
-      <section className="header">
-        <div className="liveRideHeader flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2">
-              <Map className="w-5 h-5 text-slate-500" />
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">Live Rides Monitor</h2>
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-600" />
-              </span>
-              <span className="text-sm font-semibold text-slate-900">Live</span>
-            </div>
-            <p className="text-sm text-slate-500">
-              { activeCount } active ride{ activeCount !== 1 ? "s" : "" }{ issueCount ? ` - ${issueCount} issue${issueCount !== 1 ? "s" : ""}` : "" }
-            </p>
+    <div className="space-y-4">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <MapPinned className="size-5 text-slate-500" aria-hidden="true" />
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Live rides</h1>
+            <span className={ `inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ${connectionTone}` } role="status">
+              <span className={ `size-1.5 rounded-full ${connection === "disconnected" ? "bg-rose-600" : connection === "connecting" ? "bg-amber-500" : "bg-emerald-600"}` } />
+              { connectionLabel }
+            </span>
           </div>
-
-          <Separator orientation="vertical" className="hidden sm:block mx-1 h-5" />
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-slate-900">{ activeCount }</span>
-              <span className="text-xs text-slate-500">active rides</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-slate-900">{ formatAgo(lastUpdatedAt) }</span>
-              <span className="text-xs text-slate-500">updated</span>
-            </div>
-            <div className="h-6 w-px bg-slate-200" />
-            <Button
-              size="sm"
-              onClick={ handleRefresh }
-              disabled={ refreshing }
-              className="text-xs"
-            >
-              <RefreshCw className={ `w-3 h-3 ${refreshing ? "animate-spin" : ""}` } />
-              { refreshing ? "Refreshing..." : "Refresh" }
-            </Button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  onClick={ () => {
-                    setConn(connection === "connected" ? "disconnected" : "connected");
-                  } }
-                  className="text-xs"
-                >
-                  { connection === "connected" ? "Online" : "Offline" }
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Connection</TooltipContent>
-            </Tooltip>
-          </div>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Monitor trips and spot exceptions across Dar es Salaam.
+          </p>
         </div>
-      </section>
 
-      <LiveRidesFilters
-        status={ status }
-        type={ type }
-        driverQuery={ driverQuery }
-        customerQuery={ customerQuery }
-        rideId={ rideId }
-        issuesOnly={ issuesOnly }
-        viewMode={ viewMode }
-        rides={ filtered }
-        onStatusChange={ setStatus }
-        onTypeChange={ setType }
-        onDriverChange={ setDriverQuery }
-        onCustomerChange={ setCustomerQuery }
-        onRideIdChange={ setRideId }
-        onIssuesToggle={ setIssuesOnly }
-        onViewModeChange={ setViewMode }
-        onDriverSelect={ (name) => setDriverQuery(name) }
-        onCustomerSelect={ (name) => setCustomerQuery(name) }
-      />
-
-      <div
-        className={ `flex gap-3 ${viewMode === "both" ? "" : "flex-col"
-          } min-h-[calc(100vh-300px)]` }
-      >
-        { showMap && (
-          <div
-            className={ `rounded-xl border border-slate-200 overflow-hidden ${viewMode === "both" ? "w-3/5 h-full shrink-0" : "w-full h-full"
-              }` }
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <Activity className="size-4 text-slate-400" aria-hidden="true" />
+            <span><strong className="font-semibold text-slate-900">{ activeCount }</strong> active</span>
+          </div>
+          <span className="hidden h-5 w-px bg-slate-200 sm:block" />
+          <div className={ `flex items-center gap-1.5 text-sm ${issueCount ? "text-rose-700" : "text-slate-500"}` }>
+            <AlertTriangle className="size-4" aria-hidden="true" />
+            <span><strong className="font-semibold">{ issueCount }</strong> issues</span>
+          </div>
+          <span className="hidden h-5 w-px bg-slate-200 sm:block" />
+          <span className="text-xs text-slate-500">Updated { formatAgo(lastUpdatedAt) }</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={ handleRefresh }
+            disabled={ refreshing }
+            className="h-9 gap-2 rounded-lg px-3"
           >
+            <RefreshCw className={ `size-3.5 ${refreshing ? "animate-spin" : ""}` } aria-hidden="true" />
+            { refreshing ? "Refreshing" : "Refresh" }
+          </Button>
+        </div>
+      </header>
+
+      <div className="rounded-xl border border-slate-200 bg-white px-3 py-3 sm:px-4">
+        <LiveRidesFilters
+          status={ status }
+          type={ type }
+          driverQuery={ driverQuery }
+          customerQuery={ customerQuery }
+          rideId={ rideId }
+          issuesOnly={ issuesOnly }
+          viewMode={ viewMode }
+          rides={ filtered }
+          onStatusChange={ setStatus }
+          onTypeChange={ setType }
+          onDriverChange={ setDriverQuery }
+          onCustomerChange={ setCustomerQuery }
+          onRideIdChange={ setRideId }
+          onIssuesToggle={ setIssuesOnly }
+          onViewModeChange={ setViewMode }
+          onDriverSelect={ (name) => setDriverQuery(name) }
+          onCustomerSelect={ (name) => setCustomerQuery(name) }
+        />
+      </div>
+
+      <div className={ `grid gap-4 ${viewMode === "both"
+        ? "grid-cols-1 xl:h-[min(72vh,720px)] xl:min-h-[560px] xl:grid-cols-[minmax(0,1.65fr)_minmax(340px,0.82fr)]"
+        : "h-[min(72vh,720px)] min-h-[560px] grid-cols-1"
+        }` }>
+        { showMap && (
+          <section className="relative min-h-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Live ride map">
             <LiveMap
               rides={ filtered }
               selectedRideId={ selectedRideId }
               hoveredRideId={ hoveredRideId }
-              onRideClick={ handleViewDetails }
+              onRideClick={ handleMapRideClick }
               onRideHover={ setHoveredRideId }
               google={ google }
               hasGoogleMaps={ mapsReady }
             />
-          </div>
+            { selectedRide && (
+              <div className="absolute inset-x-3 bottom-3 z-10 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg shadow-slate-900/10 sm:inset-x-auto sm:left-4 sm:bottom-4 sm:w-[min(420px,calc(100%-2rem))]">
+                <div className="flex items-start justify-between gap-3" aria-live="polite">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-950">{ selectedRide.displayId }</span>
+                      <Badge variant={ selectedRide.hasIssue ? "destructive" : "secondary" } className="text-[10px]">
+                        { selectedRide.hasIssue ? "Needs attention" : LIVE_RIDE_STATUS_LABELS[selectedRide.status] }
+                      </Badge>
+                    </div>
+                    <p className="mt-1 truncate text-sm text-slate-600">
+                      { selectedRide.driver.name } <span className="text-slate-400">·</span> { selectedRide.pickup.name } <span aria-hidden="true">→</span> { selectedRide.dropoff.name }
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-semibold text-slate-950">{ formatEta(selectedRide.etaMin) }</p>
+                    <p className="text-[11px] text-slate-500">{ formatMoneyTZS(selectedRide.fare.total) }</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                  <span className="text-xs text-slate-500">{ formatAgo(selectedRide.statusChangedAt) }</span>
+                  <Button size="sm" onClick={ () => handleViewDetails(selectedRide) } className="h-8 gap-1.5 rounded-lg px-3 text-xs">
+                    Ride details <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ) }
+          </section>
         ) }
         { showList && (
-          <div
-            className={ `flex-1 min-w-0 rounded-xl border border-slate-200 overflow-hidden ${viewMode === "both" ? "w-2/5 h-full shrink-0" : "w-full h-full"
-              }` }
-          >
+          <section className="min-h-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Current live rides">
             <LiveRidesList
               rides={ visible }
+              totalRideCount={ filtered.length }
+              issueCount={ filteredIssueCount }
               containerRef={ containerRef }
               offsetY={ offsetY }
               totalHeight={ totalHeight }
@@ -328,21 +402,21 @@ export default function LiveRidesPage() {
               onScroll={ onScroll }
               selectedRideId={ selectedRideId }
               hoveredRideId={ hoveredRideId }
+              onSelectRide={ handleSelectRide }
               onViewDetails={ handleViewDetails }
               onContact={ handleContact }
               onHover={ setHoveredRideId }
             />
-          </div>
+          </section>
         ) }
       </div>
 
       { selectedRide && (
         <LiveRideDetailPanel
           ride={ selectedRide }
-          open={ detailOpen }
+          open={ detailRideId === selectedRide.id }
           onClose={ () => {
-            setDetailOpen(false);
-            selectRide(null);
+            setDetailRideId(null);
           } }
           canManage={ permissions.canManage }
           canEscalateNote={ permissions.canEscalateNote }
@@ -462,8 +536,13 @@ export default function LiveRidesPage() {
           </SidePanel>
         </section>
       ) }
-      { contactOpen && selectedRide && (
-        <ContactDialog open={ contactOpen } onClose={ () => setContactOpen(false) } ride={ selectedRide } />
+      { contactOpen && contactRide && (
+        <ContactDialog open={ contactOpen } onClose={ () => {
+          setContactOpen(false);
+          setContactRideId(null);
+        } }
+        ride={ contactRide }
+        />
       ) }
       { flagOpen && selectedRide && (
         <FlagIssueDialog

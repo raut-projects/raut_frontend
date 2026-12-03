@@ -42,16 +42,24 @@ function project(
 
 type Cluster = { kind: "cluster"; count: number; lat: number; lng: number; rides: LiveRide[] } | { kind: "ride"; ride: LiveRide };
 
-function clusterRides(rides: LiveRide[], zoom: number): Cluster[] {
+function clusterRides(
+  rides: LiveRide[],
+  zoom: number,
+  highlightedRideIds: ReadonlySet<string>,
+): Cluster[] {
   const cellSize = zoom < 10 ? 0.05 : zoom < 13 ? 0.02 : 0.008;
   const grid = new Map<string, LiveRide[]>();
+  const clusters: Cluster[] = [];
   for (const ride of rides) {
+    if (highlightedRideIds.has(ride.id)) {
+      clusters.push({ kind: "ride", ride });
+      continue;
+    }
     const key = `${Math.round(ride.position.lat / cellSize)}_${Math.round(ride.position.lng / cellSize)}`;
     const group = grid.get(key) ?? [];
     group.push(ride);
     grid.set(key, group);
   }
-  const clusters: Cluster[] = [];
   for (const group of grid.values()) {
     if (group.length === 1) {
       clusters.push({ kind: "ride", ride: group[0] });
@@ -81,6 +89,13 @@ export default function LiveMap({
   const [zoom, setZoom] = useState(12);
   const markersRef = useRef<{ marker: any; polyline?: any; cluster?: any }[]>([]);
   const onMapClickRef = useRef(onMapClick);
+  const lastCenteredRideId = useRef<string | null>(null);
+  const highlightedRideIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (selectedRideId) ids.add(selectedRideId);
+    if (hoveredRideId) ids.add(hoveredRideId);
+    return ids;
+  }, [selectedRideId, hoveredRideId]);
 
   useEffect(() => {
     onMapClickRef.current = onMapClick;
@@ -99,7 +114,7 @@ export default function LiveMap({
     (gMap: any, z: number) => {
       if (!google || !gMap) return;
       clearOverlays();
-      const groups = clusterRides(rides, z);
+      const groups = clusterRides(rides, z, highlightedRideIds);
       for (const group of groups) {
         if (group.kind === "cluster") {
           const marker = new google.maps.Marker({
@@ -139,9 +154,9 @@ export default function LiveMap({
               { lat: ride.dropoff.lat, lng: ride.dropoff.lng },
             ],
             map: gMap,
-            strokeColor: "#2563eb",
-            strokeOpacity: 0.35,
-            strokeWeight: 2,
+            strokeColor: isSelected ? "#dc2626" : "#2563eb",
+            strokeOpacity: isSelected ? 0.9 : isHovered ? 0.8 : 0.25,
+            strokeWeight: isSelected ? 4 : isHovered ? 3 : 2,
             icons: [{ icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW }, offset: "100%" }],
           });
           const waypointSize = compact ? 20 : 28;
@@ -184,7 +199,7 @@ export default function LiveMap({
         }
       }
     },
-    [google, rides, selectedRideId, hoveredRideId, onRideClick, onRideHover, clearOverlays, showWaypointPins, compact],
+    [google, rides, selectedRideId, hoveredRideId, highlightedRideIds, onRideClick, onRideHover, clearOverlays, showWaypointPins, compact],
   );
 
   // --- Google Maps ---
@@ -211,8 +226,25 @@ export default function LiveMap({
     if (map && google) renderOverlays(map, zoom);
   }, [map, google, zoom, renderOverlays]);
 
+  useEffect(() => {
+    if (!selectedRideId) {
+      lastCenteredRideId.current = null;
+      return;
+    }
+    if (!map || lastCenteredRideId.current === selectedRideId) return;
+    const ride = rides.find((item) => item.id === selectedRideId);
+    if (!ride) return;
+
+    lastCenteredRideId.current = selectedRideId;
+    map.panTo({ lat: ride.position.lat, lng: ride.position.lng });
+    if ((map.getZoom() ?? 0) < 13) map.setZoom(13);
+  }, [map, rides, selectedRideId]);
+
   // --- Fallback SVG map ---
-  const fallbackClusters = useMemo(() => clusterRides(rides, 12), [rides]);
+  const fallbackClusters = useMemo(
+    () => clusterRides(rides, 12, highlightedRideIds),
+    [rides, highlightedRideIds],
+  );
 
   return (
     <div
@@ -238,18 +270,20 @@ export default function LiveMap({
               </marker>
             </defs>
             {/* routes */ }
-            { fallbackClusters.map((group, i) => {
+            { fallbackClusters.map((group) => {
               if (group.kind === "cluster") return null;
               const ride = group.ride;
+              const isSelected = ride.id === selectedRideId;
+              const isHovered = ride.id === hoveredRideId;
               const { x: pX, y: pY } = project(ride.pickup.lat, ride.pickup.lng, 1000, 700);
               const { x: dX, y: dY } = project(ride.dropoff.lat, ride.dropoff.lng, 1000, 700);
               return (
                 <path
                   key={ ride.id }
                   d={ `M${pX},${pY} L${dX},${dY}` }
-                  stroke="#2563eb"
-                  strokeOpacity="0.3"
-                  strokeWidth="2"
+                  stroke={ isSelected ? "#dc2626" : "#2563eb" }
+                  strokeOpacity={ isSelected ? "0.9" : isHovered ? "0.8" : "0.25" }
+                  strokeWidth={ isSelected ? "4" : isHovered ? "3" : "2" }
                   strokeDasharray="4,4"
                   markerEnd="url(#arrow)"
                 />
