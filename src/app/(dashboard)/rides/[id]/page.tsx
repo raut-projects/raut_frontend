@@ -104,7 +104,7 @@ function Info({
     <div className="min-w-0 space-y-0.5">
       <p className="text-xs text-slate-500">{ label }</p>
       <div className="flex items-center gap-1 text-sm font-medium text-slate-900">
-        <span className="break-words">{ value ?? "-" }</span>
+        <span className="wrap-break-words">{ value ?? "-" }</span>
         { copyLabel && text && text !== "-" ? <CopyButton value={ text } label={ copyLabel } /> : null }
       </div>
     </div>
