@@ -1080,38 +1080,38 @@ function DriverDetailsPage() {
               ) }
           </CardContent>
           <div className="grid gap-px border-t border-slate-200 bg-slate-200/70 sm:grid-cols-2 md:grid-cols-4">
-              <Metric
-                label="Total rides"
-                value={ displayValue(driver.rides) }
-                detail={ null }
-              />
-              <Metric
-                label="Rating"
-                value={
-                  numericValue(driver.rating) > 0
-                    ? `${Number(driver.rating).toFixed(1)} / 5`
-                    : "—"
-                }
-                detail={
-                  driver.ratingCount > 0
-                    ? `${driver.ratingCount} ratings`
-                    : null
-                }
-              />
-              <Metric
-                label="Total drives"
-                value={ hasValue(totalDrives) ? displayValue(totalDrives) : "—" }
-                detail={ null }
-              />
-              <Metric
-                label="Documents"
-                value={ documentsMetric }
-                detail={
-                  driver.allDocumentsVerified === true
-                    ? "Verified"
-                    : "Verified documents"
-                }
-              />
+            <Metric
+              label="Total rides"
+              value={ displayValue(driver.rides) }
+              detail={ null }
+            />
+            <Metric
+              label="Rating"
+              value={
+                numericValue(driver.rating) > 0
+                  ? `${Number(driver.rating).toFixed(1)} / 5`
+                  : "—"
+              }
+              detail={
+                driver.ratingCount > 0
+                  ? `${driver.ratingCount} ratings`
+                  : null
+              }
+            />
+            <Metric
+              label="Total drives"
+              value={ hasValue(totalDrives) ? displayValue(totalDrives) : "—" }
+              detail={ null }
+            />
+            <Metric
+              label="Documents"
+              value={ documentsMetric }
+              detail={
+                driver.allDocumentsVerified === true
+                  ? "Verified"
+                  : "Verified documents"
+              }
+            />
           </div>
 
           <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4">
@@ -1518,387 +1518,364 @@ function DriverDetailsPage() {
           { activeTab !== "overview" && (
             <TabsContent value={ activeTab } className="space-y-6">
               <div
-                className={ `grid grid-cols-1 items-start gap-6 ${
-                  ["documents", "vehicles", "activity"].includes(activeTab)
-                    ? ""
-                    : "hidden"
-                }` }
+                className={ `grid grid-cols-1 items-start gap-6 ${["documents", "vehicles", "activity"].includes(activeTab)
+                  ? ""
+                  : "hidden"
+                  }` }
               >
                 <div className={ `min-w-0 space-y-6 ${activeTab === "activity" ? "hidden" : ""}` }>
                   { activeTab === "documents" && (
-            <DetailSection
-              id="driver-documents"
-              icon={ FileText }
-              title="Documents"
-              description="Review submitted proof before verifying this application."
-              action={
-                <div className="flex items-center gap-2">
-                  { driver.allDocumentsVerified === true && (
-                    <StatusPill label="All verified" tone="emerald" />
-                  ) }
-                  <Badge variant="outline">
-                    { items.length } document{ items.length === 1 ? "" : "s" }
-                  </Badge>
-                </div>
-              }
-            >
-              { items.length === 0 ? (
-                <EmptyState
-                  icon={ FileText }
-                  title="No documents uploaded"
-                  description={
-                    hasMissingDocuments
-                      ? "Required documents are still missing."
-                      : null
-                  }
-                />
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  { items.map((document) => {
-                    const documentTone = document.isApproved
-                      ? "emerald"
-                      : document.isRejected
-                        ? "rose"
-                        : "amber";
-                    const reviewerLabel = resolveReviewerLabel(document);
-
-                    return (
-                      <li
-                        key={ document.id ?? document.fileName }
-                        className="-mx-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors first:pt-4 last:pb-4 hover:bg-slate-50/70"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          { document.isImage && document.fileUrl ? (
-                            <img
-                              src={ document.fileUrl }
-                              alt={ `${document.typeLabel} document thumbnail` }
-                              loading="lazy"
-                              className="size-11 shrink-0 rounded-lg border border-slate-200 object-cover shadow-sm"
-                            />
-                          ) : (
-                            <div
-                              className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 ring-1 ring-slate-200"
-                              aria-hidden="true"
-                            >
-                              <FileText className="size-4" />
-                            </div>
+                    <DetailSection
+                      id="driver-documents"
+                      icon={ FileText }
+                      title="Documents"
+                      description="Review submitted proof before verifying this application."
+                      action={
+                        <div className="flex items-center gap-2">
+                          { driver.allDocumentsVerified === true && (
+                            <StatusPill label="All verified" tone="emerald" />
                           ) }
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="text-sm font-semibold text-slate-800">
-                                { document.typeLabel }
-                              </p>
-                              <StatusPill
-                                label={ document.status }
-                                tone={ documentTone }
-                              />
-                            </div>
-                            <p className="mt-1 text-xs text-slate-500">
-                              { document.reviewedAt
-                                ? `Reviewed ${document.reviewedAt}`
-                                : `Uploaded ${document.uploadedAt}` }
-                              {/* { document.reviewedAt && hasValue(reviewerLabel)
+                          <Badge variant="outline">
+                            { items.length } document{ items.length === 1 ? "" : "s" }
+                          </Badge>
+                        </div>
+                      }
+                    >
+                      { items.length === 0 ? (
+                        <EmptyState
+                          icon={ FileText }
+                          title="No documents uploaded"
+                          description={
+                            hasMissingDocuments
+                              ? "Required documents are still missing."
+                              : null
+                          }
+                        />
+                      ) : (
+                        <ul className="divide-y divide-slate-100">
+                          { items.map((document) => {
+                            const documentTone = document.isApproved
+                              ? "emerald"
+                              : document.isRejected
+                                ? "rose"
+                                : "amber";
+                            const reviewerLabel = resolveReviewerLabel(document);
+
+                            return (
+                              <li
+                                key={ document.id ?? document.fileName }
+                                className="-mx-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors first:pt-4 last:pb-4 hover:bg-slate-50/70"
+                              >
+                                <div className="flex min-w-0 items-center gap-3">
+                                  { document.isImage && document.fileUrl ? (
+                                    <img
+                                      src={ document.fileUrl }
+                                      alt={ `${document.typeLabel} document thumbnail` }
+                                      loading="lazy"
+                                      className="size-11 shrink-0 rounded-lg border border-slate-200 object-cover shadow-sm"
+                                    />
+                                  ) : (
+                                    <div
+                                      className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 ring-1 ring-slate-200"
+                                      aria-hidden="true"
+                                    >
+                                      <FileText className="size-4" />
+                                    </div>
+                                  ) }
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-sm font-semibold text-slate-800">
+                                        { document.typeLabel }
+                                      </p>
+                                      <StatusPill
+                                        label={ document.status }
+                                        tone={ documentTone }
+                                      />
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-500">
+                                      { document.reviewedAt
+                                        ? `Reviewed ${document.reviewedAt}`
+                                        : `Uploaded ${document.uploadedAt}` }
+                                      {/* { document.reviewedAt && hasValue(reviewerLabel)
                                 ? ` · by ${reviewerLabel}`
                                 : "" } */}
-                              {/* { hasValue(document.fileFormatLabel)
+                                      {/* { hasValue(document.fileFormatLabel)
                                 ? ` · ${document.fileFormatLabel}`
                                 : "" } */}
-                            </p>
-                            { document.expiry !== "No expiry" && (
-                              <p className="mt-0.5 text-xs text-slate-500">
-                                Valid until { document.expiry }
-                              </p>
-                            ) }
-                            { hasValue(document.rejectionReason) && (
-                              <p className="mt-1 text-xs font-medium text-rose-700">
-                                { document.rejectionReason }
-                              </p>
-                            ) }
-                          </div>
-                        </div>
-                        <Can permission={ PERMISSIONS.DRIVERS_DOCUMENTS_REVIEW }>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={ documentMutationPending }
-                            onClick={ () => setReviewTarget(document) }
-                          >
-                            Review
-                            <ArrowUpRight aria-hidden="true" />
-                          </Button>
-                        </Can>
-                      </li>
-                    );
-                  }) }
-                </ul>
-              ) }
-            </DetailSection>
+                                    </p>
+                                    { document.expiry !== "No expiry" && (
+                                      <p className="mt-0.5 text-xs text-slate-500">
+                                        Valid until { document.expiry }
+                                      </p>
+                                    ) }
+                                    { hasValue(document.rejectionReason) && (
+                                      <p className="mt-1 text-xs font-medium text-rose-700">
+                                        { document.rejectionReason }
+                                      </p>
+                                    ) }
+                                  </div>
+                                </div>
+                                <Can permission={ PERMISSIONS.DRIVERS_DOCUMENTS_REVIEW }>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={ documentMutationPending }
+                                    onClick={ () => setReviewTarget(document) }
+                                  >
+                                    Review
+                                    <ArrowUpRight aria-hidden="true" />
+                                  </Button>
+                                </Can>
+                              </li>
+                            );
+                          }) }
+                        </ul>
+                      ) }
+                    </DetailSection>
                   ) }
 
                   { activeTab === "vehicles" && (
-            <DetailSection
-              icon={ CarFront }
-              title="Vehicle & media"
-              description="Registered vehicles and photos stored on each vehicle record."
-              action={
-                <Badge variant="outline">
-                  { vehicles.length } vehicle{ vehicles.length === 1 ? "" : "s" }
-                </Badge>
-              }
-            >
-              { vehicles.length === 0 ? (
-                <EmptyState
-                  icon={ CarFront }
-                  title="No vehicles registered"
-                  description="No vehicle records were returned for this driver."
-                />
-              ) : (
-                <div className="space-y-4">
-                  { vehicles.map((vehicleRecord, index) => {
-                    const photos = getVehiclePhotos(vehicleRecord);
-                    const vehicleKey = hasValue(vehicleRecord?.id)
-                      ? String(vehicleRecord.id)
-                      : null;
-                    const vehicleLatraFailed =
-                      hasFailedVehicleLatraSubmission(vehicleRecord);
-                    const vehicleSubmittedToLatra =
-                      !vehicleLatraFailed &&
-                      (isVehicleSubmittedToLatra(vehicleRecord) ||
-                        (vehicleKey !== null &&
-                          submittedLatraVehicleIds.has(vehicleKey)));
-                    const vehicleLatraStatus = getVehicleLatraStatus(
-                      vehicleRecord,
-                      vehicleSubmittedToLatra,
-                    );
-                    const canSubmitVehicle =
-                      canSubmitVehicleToLatraPermission &&
-                      !vehicleSubmittedToLatra &&
-                      vehicleKey !== null;
-                    const submittingThisVehicle =
-                      submitVehicleToLatra.isPending &&
-                      vehicleKey !== null &&
-                      String(submitVehicleToLatra.variables?.vehicleId) ===
-                      vehicleKey;
-                    const activeLabel =
-                      vehicleRecord?.is_active === true
-                        ? "Active"
-                        : vehicleRecord?.is_active === false
-                          ? "Inactive"
-                          : "Unknown";
-                    const activeTone =
-                      vehicleRecord?.is_active === true
-                        ? "emerald"
-                        : vehicleRecord?.is_active === false
-                          ? "rose"
-                          : "slate";
-
-                    return (
-                      <article
-                        key={ vehicleRecord?.id ?? index }
-                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="flex size-9 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200">
-                              <CarFront className="size-4" aria-hidden="true" />
-                            </span>
-                            <h3 className="text-sm font-semibold tracking-[-0.01em] text-slate-900">
-                              Vehicle { index + 1 }
-                            </h3>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            { hasValue(vehicleRecord?.plate_number) && (
-                              <Badge
-                                variant="outline"
-                                className="font-mono text-slate-700"
-                              >
-                                { displayValue(vehicleRecord.plate_number) }
-                              </Badge>
-                            ) }
-                            <StatusPill
-                              label={ `LATRA: ${vehicleLatraStatus.label}` }
-                              tone={ vehicleLatraStatus.tone }
-                            />
-                            <StatusPill label={ activeLabel } tone={ activeTone } />
-                          </div>
-                        </div>
-
-                        <dl className="mt-4 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-                          <InfoField label="Vehicle ID" value={ vehicleRecord?.id } />
-                          <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } />
-                          <InfoField
-                            label="Make / model"
-                            value={
-                              [vehicleRecord?.make, vehicleRecord?.model]
-                                .filter(Boolean)
-                                .join(" ") || null
-                            }
-                          />
-                          {/* <InfoField label="Type" value={ vehicleRecord?.vehicle_type } /> */ }
-                          <InfoField label="Year" value={ vehicleRecord?.year } />
-                          <InfoField label="Color" value={ vehicleRecord?.color } />
-                          <InfoField
-                            label="Plate number"
-                            value={ vehicleRecord?.plate_number }
-                          />
-                          <InfoField
-                            label="Available seats"
-                            value={ vehicleRecord?.available_seats }
-                          />
-                          <InfoField label="Active" value={ vehicleRecord?.is_active } />
-                          <InfoField
-                            label="Created"
-                            value={
-                              hasValue(vehicleRecord?.created_at)
-                                ? formatDateTime(vehicleRecord.created_at)
-                                : null
-                            }
-                          />
-                          <InfoField
-                            label="Updated"
-                            value={
-                              hasValue(vehicleRecord?.updated_at)
-                                ? formatDateTime(vehicleRecord.updated_at)
-                                : null
-                            }
-                          />
-                          <InfoField
-                            label="LATRA verified"
-                            value={ formatVehicleLatraVerified(
-                              vehicleRecord?.latra_verified,
-                            ) }
-                          />
-                          <InfoField
-                            label="Submitted to LATRA"
-                            value={ formatVehicleLatraSubmitted(
+                    <DetailSection
+                      icon={ CarFront }
+                      title="Vehicle & media"
+                      description="Registered vehicles and photos stored on each vehicle record."
+                      action={
+                        <Badge variant="outline">
+                          { vehicles.length } vehicle{ vehicles.length === 1 ? "" : "s" }
+                        </Badge>
+                      }
+                    >
+                      { vehicles.length === 0 ? (
+                        <EmptyState
+                          icon={ CarFront }
+                          title="No vehicles registered"
+                          description="No vehicle records were returned for this driver."
+                        />
+                      ) : (
+                        <div className="space-y-4">
+                          { vehicles.map((vehicleRecord, index) => {
+                            const photos = getVehiclePhotos(vehicleRecord);
+                            const vehicleKey = hasValue(vehicleRecord?.id)
+                              ? String(vehicleRecord.id)
+                              : null;
+                            const vehicleLatraFailed =
+                              hasFailedVehicleLatraSubmission(vehicleRecord);
+                            const vehicleSubmittedToLatra =
+                              !vehicleLatraFailed &&
+                              (isVehicleSubmittedToLatra(vehicleRecord) ||
+                                (vehicleKey !== null &&
+                                  submittedLatraVehicleIds.has(vehicleKey)));
+                            const vehicleLatraStatus = getVehicleLatraStatus(
+                              vehicleRecord,
                               vehicleSubmittedToLatra,
-                            ) }
-                          />
-                          <InfoField
-                            label="LATRA submitted at"
-                            value={
-                              hasValue(vehicleRecord?.latra_submitted_at)
-                                ? formatDateTime(vehicleRecord.latra_submitted_at)
-                                : null
-                            }
-                          />
-                          <InfoField
-                            label="LATRA status"
-                            value={ vehicleRecord?.latra_submission_status }
-                          />
-                          <InfoField
-                            label="LATRA reference"
-                            value={ vehicleRecord?.latra_reference_number }
-                          />
-                          <InfoField
-                            label="LATRA error"
-                            value={ vehicleRecord?.latra_error_message }
-                          />
-                        </dl>
+                            );
+                            const canSubmitVehicle =
+                              canSubmitVehicleToLatraPermission &&
+                              !vehicleSubmittedToLatra &&
+                              vehicleKey !== null;
+                            const submittingThisVehicle =
+                              submitVehicleToLatra.isPending &&
+                              vehicleKey !== null &&
+                              String(submitVehicleToLatra.variables?.vehicleId) ===
+                              vehicleKey;
+                            const activeLabel =
+                              vehicleRecord?.is_active === true
+                                ? "Active"
+                                : vehicleRecord?.is_active === false
+                                  ? "Inactive"
+                                  : "Unknown";
+                            const activeTone =
+                              vehicleRecord?.is_active === true
+                                ? "emerald"
+                                : vehicleRecord?.is_active === false
+                                  ? "rose"
+                                  : "slate";
 
-                        { canSubmitVehicle && (
-                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                            <p className="text-xs text-slate-500">
-                              Submit this vehicle record to LATRA.
-                            </p>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={ submittingThisVehicle }
-                              onClick={ () => handleSubmitVehicleToLatra(vehicleRecord) }
-                            >
-                              { submittingThisVehicle
-                                ? "Submitting..."
-                                : "Submit to LATRA" }
-                            </Button>
-                          </div>
-                        ) }
+                            return (
+                              <article
+                                key={ vehicleRecord?.id ?? index }
+                                className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
+                              >
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                  <div className="flex items-center gap-3">
+                                    <span className="flex size-9 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm ring-1 ring-slate-200">
+                                      <CarFront className="size-4" aria-hidden="true" />
+                                    </span>
+                                    <h3 className="text-sm font-semibold tracking-[-0.01em] text-slate-900">
+                                      Vehicle { index + 1 }
+                                    </h3>
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    { hasValue(vehicleRecord?.plate_number) && (
+                                      <Badge
+                                        variant="outline"
+                                        className="font-mono text-slate-700"
+                                      >
+                                        { displayValue(vehicleRecord.plate_number) }
+                                      </Badge>
+                                    ) }
+                                    <StatusPill
+                                      label={ `LATRA: ${vehicleLatraStatus.label}` }
+                                      tone={ vehicleLatraStatus.tone }
+                                    />
+                                    <StatusPill label={ activeLabel } tone={ activeTone } />
+                                  </div>
+                                </div>
 
-                        <div className="mt-5 border-t border-slate-200 pt-4">
-                          <h4 className="mb-3 text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
-                            Photos
-                          </h4>
-                          { photos.length > 0 ? (
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-                              { photos.map((photo) => (
-                                <PhotoTile
-                                  key={ `${vehicleRecord?.id ?? index}-${photo.label}` }
-                                  photo={ photo }
-                                  onOpen={ () => setLightboxPhoto(photo) }
-                                />
-                              )) }
-                            </div>
-                          ) : (
-                            <p className="text-xs text-slate-500">
-                              No photos available for this vehicle.
-                            </p>
-                          ) }
+                                <dl className="mt-4 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+                                  <InfoField label="Vehicle ID" value={ vehicleRecord?.id } />
+                                  <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } />
+                                  <InfoField
+                                    label="Make / model"
+                                    value={
+                                      [vehicleRecord?.make, vehicleRecord?.model]
+                                        .filter(Boolean)
+                                        .join(" ") || null
+                                    }
+                                  />
+                                  {/* <InfoField label="Type" value={ vehicleRecord?.vehicle_type } /> */ }
+                                  <InfoField label="Year" value={ vehicleRecord?.year } />
+                                  <InfoField label="Color" value={ vehicleRecord?.color } />
+                                  <InfoField
+                                    label="Plate number"
+                                    value={ vehicleRecord?.plate_number }
+                                  />
+                                  <InfoField
+                                    label="Available seats"
+                                    value={ vehicleRecord?.available_seats }
+                                  />
+                                  <InfoField label="Active" value={ vehicleRecord?.is_active } />
+                                  <InfoField
+                                    label="Created"
+                                    value={
+                                      hasValue(vehicleRecord?.created_at)
+                                        ? formatDateTime(vehicleRecord.created_at)
+                                        : null
+                                    }
+                                  />
+                                  <InfoField
+                                    label="Updated"
+                                    value={
+                                      hasValue(vehicleRecord?.updated_at)
+                                        ? formatDateTime(vehicleRecord.updated_at)
+                                        : null
+                                    }
+                                  />
+                                  <InfoField
+                                    label="LATRA verified"
+                                    value={ formatVehicleLatraVerified(
+                                      vehicleRecord?.latra_verified,
+                                    ) }
+                                  />
+                                  <InfoField
+                                    label="Submitted to LATRA"
+                                    value={ formatVehicleLatraSubmitted(
+                                      vehicleSubmittedToLatra,
+                                    ) }
+                                  />
+                                  <InfoField
+                                    label="LATRA submitted at"
+                                    value={
+                                      hasValue(vehicleRecord?.latra_submitted_at)
+                                        ? formatDateTime(vehicleRecord.latra_submitted_at)
+                                        : null
+                                    }
+                                  />
+                                  <InfoField
+                                    label="LATRA status"
+                                    value={ vehicleRecord?.latra_submission_status }
+                                  />
+                                  <InfoField
+                                    label="LATRA reference"
+                                    value={ vehicleRecord?.latra_reference_number }
+                                  />
+                                  <InfoField
+                                    label="LATRA error"
+                                    value={ vehicleRecord?.latra_error_message }
+                                  />
+                                </dl>
+
+                                { canSubmitVehicle && (
+                                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                                    <p className="text-xs text-slate-500">
+                                      Submit this vehicle record to LATRA.
+                                    </p>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={ submittingThisVehicle }
+                                      onClick={ () => handleSubmitVehicleToLatra(vehicleRecord) }
+                                    >
+                                      { submittingThisVehicle
+                                        ? "Submitting..."
+                                        : "Submit to LATRA" }
+                                    </Button>
+                                  </div>
+                                ) }
+
+                                <div className="mt-5 border-t border-slate-200 pt-4">
+                                  <h4 className="mb-3 text-[11px] font-semibold tracking-[0.06em] text-slate-400 uppercase">
+                                    Photos
+                                  </h4>
+                                  { photos.length > 0 ? (
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+                                      { photos.map((photo) => (
+                                        <PhotoTile
+                                          key={ `${vehicleRecord?.id ?? index}-${photo.label}` }
+                                          photo={ photo }
+                                          onOpen={ () => setLightboxPhoto(photo) }
+                                        />
+                                      )) }
+                                    </div>
+                                  ) : (
+                                    <p className="text-xs text-slate-500">
+                                      No photos available for this vehicle.
+                                    </p>
+                                  ) }
+                                </div>
+                              </article>
+                            );
+                          }) }
                         </div>
-                      </article>
-                    );
-                  }) }
-                </div>
-              ) }
-            </DetailSection>
+                      ) }
+                    </DetailSection>
                   ) }
                 </div>
 
                 <div className={ `min-w-0 space-y-6 ${activeTab !== "activity" ? "hidden" : ""}` }>
                   { activeTab === "activity" && (
-            <DetailSection
-              icon={ UserRound }
-              title="Identity & contact"
-              description="Recorded profile details from the driver application."
-            >
-              { identityFields.length > 0 ? (
-                <dl className="grid gap-x-6">
-                  { identityFields.map(([label, value]) => (
-                    <InfoField key={ label } label={ label } value={ value } />
-                  )) }
-                </dl>
-              ) : (
-                <EmptyState
-                  icon={ UserRound }
-                  title="No additional profile details"
-                  description="Only the driver name is available."
-                />
-              ) }
-            </DetailSection>
-                  ) }
-
-                  { activeTab === "activity" && (
-            <DetailSection
-              icon={ Clock3 }
-              title="Activity & payouts"
-              description="Latest available signals and payout totals."
-              action={
-                canProcessPayouts ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={ navigateToPendingPayouts }
-                  >
-                    Process payouts
-                  </Button>
-                ) : null
-              }
-            >
-              { activityRows.length > 0 ? (
-                <dl className="grid gap-x-6">
-                  { activityRows.map(([label, value]) => (
-                    <InfoField key={ label } label={ label } value={ value } />
-                  )) }
-                </dl>
-              ) : (
-                <EmptyState
-                  icon={ Clock3 }
-                  title="No recent activity"
-                  description="No activity or payout totals were returned."
-                />
-              ) }
-            </DetailSection>
+                    <DetailSection
+                      icon={ Clock3 }
+                      title="Activity & payouts"
+                      description="Latest available signals and payout totals."
+                      action={
+                        canProcessPayouts ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={ navigateToPendingPayouts }
+                          >
+                            Process payouts
+                          </Button>
+                        ) : null
+                      }
+                    >
+                      { activityRows.length > 0 ? (
+                        <dl className="grid gap-x-6">
+                          { activityRows.map(([label, value]) => (
+                            <InfoField key={ label } label={ label } value={ value } />
+                          )) }
+                        </dl>
+                      ) : (
+                        <EmptyState
+                          icon={ Clock3 }
+                          title="No recent activity"
+                          description="No activity or payout totals were returned."
+                        />
+                      ) }
+                    </DetailSection>
                   ) }
                 </div>
               </div>
