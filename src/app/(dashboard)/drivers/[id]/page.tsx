@@ -2294,7 +2294,7 @@ function DetailSection({
     <section
       id={ id }
       aria-labelledby={ titleId }
-      className={ `min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-card ${className}` }
+      className={ `min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-card ${className}` }
     >
       <header className="mb-5 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -2344,7 +2344,7 @@ function DriverTripsPanel({ driverId, onViewAll }) {
       title="Recent trips"
       description="Trips recorded for this driver."
       action={
-        <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={ onViewAll }>
+        <Button type="button" size="sm" variant="default" onClick={ onViewAll }>
           View all trips
           <ArrowUpRight aria-hidden="true" />
         </Button>
@@ -2419,7 +2419,7 @@ function DriverEarningsPanel({ driverId, payoutRows, onViewAll }) {
         description="Payout requests and their latest status."
         className={ payoutRows.length > 0 ? "lg:col-span-8" : "lg:col-span-12" }
         action={
-          <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={ onViewAll }>
+          <Button type="button" size="sm" variant="default" onClick={ onViewAll }>
             View all earnings
             <ArrowUpRight aria-hidden="true" />
           </Button>
@@ -2996,7 +2996,7 @@ function DriverDetailsPage() {
 
         {/* ---------- row 1: profile + verification ---------- */ }
         <div className="grid gap-4 lg:grid-cols-12">
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-card lg:col-span-8">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card lg:col-span-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
               { hasValue(profilePhotoUrl) ? (
                 <button
@@ -3229,7 +3229,7 @@ function DriverDetailsPage() {
           </section>
 
           {/* the one filled panel: verification progress */ }
-          <section className="flex flex-col rounded-3xl border border-brand-600 bg-brand-600 p-5 text-white shadow-card lg:col-span-4">
+          <section className="flex flex-col rounded-2xl border border-brand-600 bg-brand-600 p-5 text-white shadow-card lg:col-span-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <span className="flex size-7 items-center justify-center rounded-full bg-white/15">
                 <ShieldAlert className="size-3.5" aria-hidden="true" />
@@ -3312,12 +3312,12 @@ function DriverDetailsPage() {
 
         {/* ---------- tabs ---------- */ }
         <Tabs value={ activeTab } onValueChange={ setActiveTab } className="gap-4">
-          <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-full bg-slate-100 p-1 sm:w-fit">
+          <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto bg-slate-100 p-1 sm:w-fit">
             { tabs.map(([value, label]) => (
               <TabsTrigger
                 key={ value }
                 value={ value }
-                className="h-9 shrink-0 rounded-full border-0 bg-transparent px-4 text-sm text-slate-600 shadow-none data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
+                className="h-9 shrink-0 border-0 bg-transparent px-4 text-sm text-slate-600 shadow-none data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-slate-900 data-[state=active]:shadow-sm"
               >
                 { label }
               </TabsTrigger>
@@ -3481,7 +3481,7 @@ function DriverDetailsPage() {
                     </p>
                     <Button
                       size="sm"
-                      variant="outline"
+                      variant="default"
                       disabled={ submittingThisDriver }
                       onClick={ handleSubmitDriverToLatra }
                     >
@@ -3568,7 +3568,8 @@ function DriverDetailsPage() {
                       { items.map((document) => (
                         <li
                           key={ document.id ?? document.fileName }
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 transition-colors hover:bg-slate-50"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-1xl border border-slate-200 p-4 transition-colors hover:bg-slate-50"
+                          onClick={ () => setReviewTarget(document) }
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             { document.isImage && document.fileUrl ? (
@@ -3615,8 +3616,7 @@ function DriverDetailsPage() {
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
-                              className="rounded-full"
+                              variant="default"
                               disabled={ documentMutationPending }
                               onClick={ () => setReviewTarget(document) }
                             >
@@ -3773,14 +3773,13 @@ function DriverDetailsPage() {
                             </dl>
 
                             { canSubmitVehicle && (
-                              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-                                <p className="text-xs text-slate-500">
+                              <div className="mt-4 flex flex-wrap items-center justify-between p-4 ">
+                                {/* <p className="text-xs text-slate-500">
                                   Submit this vehicle record to LATRA.
-                                </p>
+                                </p> */}
                                 <Button
                                   size="sm"
-                                  variant="outline"
-                                  className="rounded-full"
+                                  variant="default"
                                   disabled={ submittingThisVehicle }
                                   onClick={ () => handleSubmitVehicleToLatra(vehicleRecord) }
                                 >
@@ -3825,8 +3824,7 @@ function DriverDetailsPage() {
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
-                        className="rounded-full"
+                        variant="default"
                         onClick={ navigateToPendingPayouts }
                       >
                         Process payouts

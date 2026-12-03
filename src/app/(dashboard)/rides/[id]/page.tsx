@@ -92,7 +92,7 @@ function Info({
   const text = typeof value === "string" ? value : null;
   return (
     <div className="min-w-0 space-y-0.5">
-      <p className="text-xs text-slate-500">{ label }</p>
+      <p className="type-meta">{ label }</p>
       <div className="flex items-center gap-1 text-sm font-medium text-slate-900">
         <span className="wrap-break-words">{ value ?? "-" }</span>
         { copyLabel && text && text !== "-" ? <CopyButton value={ text } label={ copyLabel } /> : null }
@@ -123,7 +123,7 @@ function Panel({
     brand: "bg-brand-600 border-brand-600 text-white",
   } as const;
   return (
-    <section className={ `rounded-3xl border p-5 shadow-sm ${tones[tone]} ${className}` }>
+    <section className={ `rounded-2xl border p-5 shadow-sm ${tones[tone]} ${className}` }>
       { title ? (
         <header className="mb-4 flex items-center justify-between gap-2">
           <h2
@@ -263,11 +263,11 @@ function RouteLine({
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
-          <p className="text-xs text-slate-500">Pickup</p>
+          <p className="type-meta">Pickup</p>
           <p className="text-sm font-semibold text-slate-900">{ valueOrDash(pickup) }</p>
         </div>
         <div className="min-w-0 sm:text-right">
-          <p className="text-xs text-slate-500">Drop-off</p>
+          <p className="type-meta">Drop-off</p>
           <p className="text-sm font-semibold text-slate-900">{ valueOrDash(dropoff) }</p>
         </div>
       </div>
@@ -315,7 +315,7 @@ function Timeline({
                 <p className={ `text-sm font-medium ${done ? "text-slate-900" : "text-slate-500"}` }>
                   { event.label }
                 </p>
-                <p className="text-xs text-slate-500">{ event.atLabel }</p>
+                <p className="type-meta">{ event.atLabel }</p>
               </div>
             </li>
           );
@@ -366,7 +366,7 @@ function FareSplit({
           <div key={ p.label } className="flex items-start gap-2">
             <span className={ `mt-1.5 h-2 w-2 shrink-0 rounded-full ${p.dot}` } />
             <div>
-              <p className="text-xs text-slate-500">{ p.label }</p>
+              <p className="type-meta">{ p.label }</p>
               <p className="text-sm font-semibold text-slate-900">{ money(p.value) }</p>
             </div>
           </div>
@@ -496,7 +496,7 @@ export default function RideDetailPage() {
         </Panel>
 
         <Panel tone="brand" title="Rider pays" icon={ Wallet } className="flex flex-col lg:col-span-4">
-          <p className="text-4xl font-bold tracking-tight">{ money(fin.riderPayableTzs) }</p>
+          <p className="text-4xl text-amber-50 font-bold tracking-tight">{ money(fin.riderPayableTzs) }</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
               { ride.payment.status }
