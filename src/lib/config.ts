@@ -91,6 +91,8 @@ export const API_ROUTES = {
   notifications: "/notifications/",
   promote: "/admin/promote",
   users: "/admin/users",
+  userDetail: (userId: string) =>
+    `/admin/users/${encodeURIComponent(userId)}`,
   drivers: "/admin/drivers",
   driverDetail: (driverId: string) =>
     `/admin/drivers/${encodeURIComponent(driverId)}`,
@@ -146,7 +148,11 @@ export const API_ROUTES = {
   routes: "/admin/routes",
   documents: "/admin/documents",
   transactions: "/admin/transactions",
+  transactionDetail: (transactionId: string) =>
+    `/admin/transactions/${encodeURIComponent(transactionId)}`,
   payouts: "/admin/payouts",
+  payoutDetail: (payoutId: string) =>
+    `/admin/payouts/${encodeURIComponent(payoutId)}`,
   analyticsOverview: "/admin/analytics/overview",
   analyticsRevenue: "/admin/analytics/revenue",
   analyticsDrivers: "/admin/analytics/drivers",

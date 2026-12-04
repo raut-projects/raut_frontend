@@ -25,6 +25,21 @@ const asPayoutList = (payload) => {
 const sumAmounts = (payouts) =>
   payouts.reduce((total, payout) => total + payout.amount, 0);
 
+/**
+ * Fetches one payout.
+ * GET /admin/payout/:payoutId, unwrapping a nested `payout` object when present.
+ * Returns the mapped payout. Throws ApiError on failure.
+ */
+export async function getPayoutDetail(
+  payoutId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
+  const data = await apiGet(API_ROUTES.payoutDetail(payoutId), { signal });
+  const payout = data?.payout ?? data;
+
+  return mapPayout(payout);
+}
+
 // Pages through one status until the reported total is reached. A short page
 // ends the scan when the server omits pagination; a 10,000-page guard stops a
 // backend that never reports a total.

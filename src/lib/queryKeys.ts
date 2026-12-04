@@ -8,6 +8,7 @@ export const queryKeys = {
     all: ["customers"],
     lists: () => ["customers", "list"],
     list: (params) => ["customers", "list", params],
+    detail: (customerId: string) => ["customers", "detail", customerId],
     stats: ["customers", "stats"],
   },
   drivers: {
@@ -44,6 +45,7 @@ export const queryKeys = {
     all: ["payouts"],
     lists: () => ["payouts", "list"],
     list: (params) => ["payouts", "list", params],
+    detail: (payoutId: string) => ["payouts", "detail", payoutId],
     batchReview: ["payouts", "batch-review"],
     batchProcessing: ["payouts", "batch-processing"],
     batchFailures: ["payouts", "batch-failures"],
@@ -51,6 +53,11 @@ export const queryKeys = {
   transactions: {
     all: ["transactions"],
     list: (params) => ["transactions", "list", params],
+    detail: (transactionId: string) => [
+      "transactions",
+      "detail",
+      transactionId,
+    ],
     summary: ["transactions", "summary"],
   },
   dashboard: {
