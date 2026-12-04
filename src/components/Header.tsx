@@ -39,6 +39,7 @@ const titles = {
   "/analytics": "Analytics",
   "/latra/submissions": "LATRA Submissions",
   "/latra/levies": "LATRA Levies",
+  "/latra/levies/quarterly": "Quarterly LATRA Levy",
   "/settings": "Settings",
   "/settings/platform": "Platform Config",
   "/settings/staffs": "Staff & Roles",

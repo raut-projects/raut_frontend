@@ -12,6 +12,8 @@ import {
   createLatraRemittance,
   getLatraLevyByPeriod,
   getLatraLevyOutstanding,
+  getLatraLevyQuarterlyCurrent,
+  getLatraLevyQuarterlyHistory,
   getLatraRemittanceDetail,
   listLatraRemittances,
   markLatraRemittancePaid,
@@ -37,6 +39,25 @@ export function useLatraLevyByPeriod({
   return useQuery({
     queryKey: queryKeys.latra.levy.byPeriod({ period, limit }),
     queryFn: ({ signal }) => getLatraLevyByPeriod({ period, limit, signal }),
+    placeholderData: keepPreviousData,
+    ...polledQueryOptions,
+    refetchInterval: 300_000,
+  });
+}
+
+export function useLatraLevyQuarterlyCurrent() {
+  return useQuery({
+    queryKey: queryKeys.latra.levy.quarterlyCurrent,
+    queryFn: ({ signal }) => getLatraLevyQuarterlyCurrent({ signal }),
+    ...polledQueryOptions,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useLatraLevyQuarterlyHistory({ limit }: { limit: number }) {
+  return useQuery({
+    queryKey: queryKeys.latra.levy.quarterlyHistory({ limit }),
+    queryFn: ({ signal }) => getLatraLevyQuarterlyHistory({ limit, signal }),
     placeholderData: keepPreviousData,
     ...polledQueryOptions,
     refetchInterval: 300_000,

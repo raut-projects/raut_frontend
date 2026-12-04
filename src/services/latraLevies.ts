@@ -3,6 +3,8 @@ import type {
   LatraLevyByPeriod,
   LatraLevyOutstanding,
   LatraLevyPeriod,
+  LatraLevyQuarterlyHistory,
+  LatraLevyQuarterlySummary,
   LatraRemittance,
   LatraRemittanceDetail,
   LatraRemittanceList,
@@ -11,6 +13,8 @@ import { apiGet, apiPost, apiPut, buildQuery } from "./api";
 import {
   mapLatraLevyOutstanding,
   mapLatraLevyPeriodPoint,
+  mapLatraLevyQuarterlyHistory,
+  mapLatraLevyQuarterlySummary,
   mapLatraRemittance,
   mapLatraRemittanceDetail,
 } from "./mappers";
@@ -21,6 +25,14 @@ const clampLimit = (value: number | undefined, fallback: number) => {
   if (!Number.isFinite(limit)) return fallback;
 
   return Math.min(100, Math.max(1, Math.trunc(limit)));
+};
+
+const clampQuarterLimit = (value: number | undefined, fallback: number) => {
+  const limit = Number(value);
+
+  if (!Number.isFinite(limit)) return fallback;
+
+  return Math.min(20, Math.max(1, Math.trunc(limit)));
 };
 
 const safePeriod = (value: LatraLevyPeriod | undefined): LatraLevyPeriod => {
@@ -61,6 +73,33 @@ export async function getLatraLevyByPeriod({
     ...data,
     periods: rawPeriods.map(mapLatraLevyPeriodPoint),
   };
+}
+
+export async function getLatraLevyQuarterlyCurrent({
+  signal,
+}: {
+  signal?: AbortSignal;
+} = {}): Promise<LatraLevyQuarterlySummary> {
+  const data = await apiGet(API_ROUTES.latraLevyQuarterlyCurrent, { signal });
+  const candidate =
+    data?.summary ?? data?.current ?? data?.quarter ?? data?.data ?? data;
+
+  return mapLatraLevyQuarterlySummary(candidate);
+}
+
+export async function getLatraLevyQuarterlyHistory({
+  limit = 8,
+  signal,
+}: {
+  limit?: number;
+  signal?: AbortSignal;
+} = {}): Promise<LatraLevyQuarterlyHistory> {
+  const data = await apiGet(API_ROUTES.latraLevyQuarterlyHistory, {
+    params: { limit: clampQuarterLimit(limit, 8) },
+    signal,
+  });
+
+  return mapLatraLevyQuarterlyHistory(data);
 }
 
 export async function listLatraRemittances({

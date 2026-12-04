@@ -80,6 +80,14 @@ export const queryKeys = {
       all: ["latra", "levy"],
       outstanding: ["latra", "levy", "outstanding"],
       byPeriod: (params) => ["latra", "levy", "byPeriod", params],
+      quarterlyCurrent: ["latra", "levy", "quarterly", "current"],
+      quarterlyHistory: (params) => [
+        "latra",
+        "levy",
+        "quarterly",
+        "history",
+        params,
+      ],
       remittances: (params) => ["latra", "levy", "remittances", params],
       remittanceDetail: (remittanceId) => [
         "latra",

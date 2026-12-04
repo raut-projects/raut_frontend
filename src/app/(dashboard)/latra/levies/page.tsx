@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { CalendarRange, Plus } from "lucide-react";
 import { Can } from "@/components/Can";
 import { CreateRemittancePanel } from "@/components/latra/CreateRemittancePanel";
 import { LevyByPeriodChart } from "@/components/latra/LevyByPeriodChart";
@@ -105,12 +106,20 @@ function LatraLeviesPage() {
           </h2>
           <p className="mt-1 text-sm text-slate-500">{ subtitle }</p>
         </div>
-        <Can permission={ PERMISSIONS.COMPLIANCE_SUBMIT }>
-          <Button type="button" onClick={ () => setCreateOpen(true) }>
-            <Plus className="size-4" aria-hidden="true" />
-            Create remittance
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline">
+            <Link href="/latra/levies/quarterly">
+              <CalendarRange className="size-4" aria-hidden="true" />
+              Quarterly levy
+            </Link>
           </Button>
-        </Can>
+          <Can permission={ PERMISSIONS.COMPLIANCE_SUBMIT }>
+            <Button type="button" onClick={ () => setCreateOpen(true) }>
+              <Plus className="size-4" aria-hidden="true" />
+              Create remittance
+            </Button>
+          </Can>
+        </div>
       </div>
 
       <LevyOutstandingCard

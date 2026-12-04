@@ -1,6 +1,9 @@
 import type {
   LatraLevyPeriod,
   LatraLevyPeriodPoint,
+  LatraLevyQuarterlyHistory,
+  LatraLevyQuarterlySummary,
+  LatraQuarterlyBreakdown,
   LatraRemittance,
   LatraRemittanceStatus,
 } from "../types/latra";
@@ -37,6 +40,8 @@ export const PERIOD_OPTIONS: { value: LatraLevyPeriod; label: string }[] = [
 ];
 
 export const PERIOD_LIMIT_OPTIONS = [6, 12, 24, 52];
+
+export const QUARTERLY_LIMIT_OPTIONS = [4, 8, 12, 20];
 
 export const REMITTANCE_LIMIT_OPTIONS = [25, 50, 100];
 
@@ -135,6 +140,126 @@ export function formatLevyPeriodRange(point: LatraLevyPeriodPoint) {
   if (point.endDate) return `Until ${formatLevyDate(point.endDate)}`;
 
   return formatLevyPeriodLabel(point);
+}
+
+export interface FiscalQuarter {
+  quarter: number;
+  fiscalYear: string;
+  quarterLabel: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Resolves the Tanzanian fiscal quarter for a date. The fiscal year runs
+ * July–June: Q1 Jul–Sep, Q2 Oct–Dec, Q3 Jan–Mar, Q4 Apr–Jun.
+ */
+export function fiscalQuarterForDate(now: Date = new Date()): FiscalQuarter {
+  const month = now.getMonth();
+  const fiscalStartYear =
+    month >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const fiscalYear = `${fiscalStartYear}/${String(
+    (fiscalStartYear + 1) % 100,
+  ).padStart(2, "0")}`;
+  const quarter =
+    month >= 6 && month <= 8 ? 1 : month >= 9 ? 2 : month <= 2 ? 3 : 4;
+  const startMonth =
+    quarter === 1 ? 6 : quarter === 2 ? 9 : quarter === 3 ? 0 : 3;
+  const startYear = quarter >= 3 ? fiscalStartYear + 1 : fiscalStartYear;
+
+  return {
+    quarter,
+    fiscalYear,
+    quarterLabel: `Q${quarter}`,
+    label: `Q${quarter} · FY ${fiscalYear}`,
+    startDate: toDateInputValue(new Date(startYear, startMonth, 1)),
+    endDate: toDateInputValue(new Date(startYear, startMonth + 3, 0)),
+  };
+}
+
+export function formatFiscalQuarterLabel(
+  summary:
+    | Pick<
+        LatraLevyQuarterlySummary,
+        "quarter" | "quarterLabel" | "fiscalYear" | "label" | "startDate"
+      >
+    | null
+    | undefined,
+) {
+  if (!summary) return "—";
+
+  const explicit = summary.label?.trim();
+
+  if (explicit) return explicit;
+
+  const quarter =
+    summary.quarterLabel?.trim() ||
+    (summary.quarter ? `Q${summary.quarter}` : "");
+  const fiscalYear = summary.fiscalYear?.trim();
+
+  if (quarter && fiscalYear) return `${quarter} · FY ${fiscalYear}`;
+  if (quarter) return quarter;
+  if (fiscalYear) return `FY ${fiscalYear}`;
+  if (summary.startDate) {
+    const parsed = parseDate(summary.startDate);
+
+    if (parsed) return fiscalQuarterForDate(parsed).label;
+  }
+
+  return "Current quarter";
+}
+
+export function formatQuarterRange(
+  summary:
+    | Pick<LatraLevyQuarterlySummary, "startDate" | "endDate" | "label">
+    | null
+    | undefined,
+) {
+  if (summary?.startDate && summary?.endDate) {
+    return `${formatLevyDate(summary.startDate)} – ${formatLevyDate(summary.endDate)}`;
+  }
+
+  if (summary?.startDate) return `From ${formatLevyDate(summary.startDate)}`;
+  if (summary?.endDate) return `Until ${formatLevyDate(summary.endDate)}`;
+
+  return "—";
+}
+
+export function emptyLatraQuarterlyBreakdown(): LatraQuarterlyBreakdown {
+  return {
+    key: null,
+    label: "—",
+    ridesCount: 0,
+    totalLevyTzs: 0,
+    mobileMoneyLevyTzs: 0,
+    cashLevyTzs: 0,
+  };
+}
+
+export function emptyLatraLevyQuarterlySummary(
+  now: Date = new Date(),
+): LatraLevyQuarterlySummary {
+  const current = fiscalQuarterForDate(now);
+
+  return {
+    quarter: current.quarter,
+    quarterLabel: current.quarterLabel,
+    fiscalYear: current.fiscalYear,
+    label: current.label,
+    startDate: current.startDate,
+    endDate: current.endDate,
+    ridesCount: 0,
+    totalLevyTzs: 0,
+    mobileMoneyLevyTzs: 0,
+    cashLevyTzs: 0,
+    byMonth: [],
+    byMode: [],
+  };
+}
+
+export function emptyLatraLevyQuarterlyHistory(): LatraLevyQuarterlyHistory {
+  return { quarters: [], total: 0 };
 }
 
 export function remittanceStatusLabel(status: LatraRemittanceStatus) {

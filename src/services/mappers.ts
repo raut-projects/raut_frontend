@@ -25,12 +25,16 @@ import type { StaffAssignment, StaffMember } from "../types/staff";
 import type {
   LatraLevyOutstanding,
   LatraLevyPeriodPoint,
+  LatraLevyQuarterlyHistory,
+  LatraLevyQuarterlySummary,
+  LatraQuarterlyBreakdown,
   LatraRemittance,
   LatraRemittanceDetail,
   LatraRemittanceRide,
   LatraSubmission,
   LatraSubmissionType,
 } from "../types/latra";
+import { fiscalQuarterForDate } from "../lib/latraLevies";
 
 export const EMPTY = "—";
 
@@ -819,7 +823,11 @@ export const mapRideDetail = (raw: unknown) => {
     { key: "requested", label: "Ride Requested", value: ride.requested_at },
     { key: "accepted", label: "Ride Accepted", value: ride.accepted_at },
     { key: "arrived", label: "Driver Arrived", value: ride.arrived_at },
-    { key: "picked_up", label: "Passenger Picked Up", value: ride.picked_up_at },
+    {
+      key: "picked_up",
+      label: "Passenger Picked Up",
+      value: ride.picked_up_at,
+    },
     {
       key: "dropped_off",
       label: "Passenger Dropped Off",
@@ -833,13 +841,14 @@ export const mapRideDetail = (raw: unknown) => {
     const at = nullableString(item.value);
     const atLabel = at ? formatDateTime(at) : "Unavailable";
     const cancelled = item.key === "cancelled";
-    const state: "complete" | "pending" | "cancelled" | "unavailable" = cancelled
-      ? statusKey === "cancelled" || Boolean(at)
-        ? "cancelled"
-        : "unavailable"
-      : at
-        ? "complete"
-        : "pending";
+    const state: "complete" | "pending" | "cancelled" | "unavailable" =
+      cancelled
+        ? statusKey === "cancelled" || Boolean(at)
+          ? "cancelled"
+          : "unavailable"
+        : at
+          ? "complete"
+          : "pending";
     return {
       key: item.key,
       label: item.label,
@@ -883,7 +892,9 @@ export const mapRideDetail = (raw: unknown) => {
       assignedId: nullableString(ride.assigned_driver_id),
       name: nullableString(ride.driver_name),
       phone: nullableString(ride.driver_phone),
-      isAssigned: Boolean(nullableString(ride.driver_id) ?? nullableString(ride.driver_name)),
+      isAssigned: Boolean(
+        nullableString(ride.driver_id) ?? nullableString(ride.driver_name),
+      ),
       vehicleId: nullableString(ride.vehicle_id),
       vehicleMake: nullableString(ride.vehicle_make),
       vehicleModel: nullableString(ride.vehicle_model),
@@ -918,17 +929,31 @@ export const mapRideDetail = (raw: unknown) => {
                 vehicleType: nullableString(pricingBase.vehicle_type),
                 fareAmountTzs: nullableNumber(pricingBase.fare_amount_tzs),
                 platformFeeTzs: nullableNumber(pricingBase.platform_fee_tzs),
-                driverEarningTzs: nullableNumber(pricingBase.driver_earning_tzs),
-                segmentDistanceM: nullableNumber(pricingBase.segment_distance_m),
+                driverEarningTzs: nullableNumber(
+                  pricingBase.driver_earning_tzs,
+                ),
+                segmentDistanceM: nullableNumber(
+                  pricingBase.segment_distance_m,
+                ),
               }
             : null,
           financialSummary: pricingFinancial
             ? {
-                riderPayableTzs: nullableNumber(pricingFinancial.rider_payable_tzs),
-                driverEarningTzs: nullableNumber(pricingFinancial.driver_earning_tzs),
-                platformCommissionTzs: nullableNumber(pricingFinancial.platform_commission_tzs),
-                platformSubsidyTzs: nullableNumber(pricingFinancial.platform_subsidy_tzs),
-                promoDiscountTzs: nullableNumber(pricingFinancial.promo_discount_tzs),
+                riderPayableTzs: nullableNumber(
+                  pricingFinancial.rider_payable_tzs,
+                ),
+                driverEarningTzs: nullableNumber(
+                  pricingFinancial.driver_earning_tzs,
+                ),
+                platformCommissionTzs: nullableNumber(
+                  pricingFinancial.platform_commission_tzs,
+                ),
+                platformSubsidyTzs: nullableNumber(
+                  pricingFinancial.platform_subsidy_tzs,
+                ),
+                promoDiscountTzs: nullableNumber(
+                  pricingFinancial.promo_discount_tzs,
+                ),
                 latraLevyTzs: nullableNumber(pricingFinancial.latra_levy_tzs),
               }
             : null,
@@ -2267,5 +2292,376 @@ export const mapLatraRemittanceDetail = (
   return {
     ...remittance,
     rides: rideSource.map(mapLatraRemittanceRide),
+  };
+};
+
+const levyQuarterNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+
+  const direct = Number(value);
+
+  if (Number.isFinite(direct) && direct >= 1 && direct <= 4) return direct;
+
+  const match = /q\s*([1-4])/i.exec(String(value));
+
+  return match ? Number(match[1]) : null;
+};
+
+const levyBreakdownList = (
+  source: Record<string, unknown>,
+  keys: string[],
+): unknown[] => {
+  for (const key of keys) {
+    const value = source[key];
+
+    if (Array.isArray(value)) return value;
+  }
+
+  const breakdown = source.breakdown;
+
+  if (breakdown && typeof breakdown === "object" && !Array.isArray(breakdown)) {
+    const record = breakdown as Record<string, unknown>;
+
+    for (const key of keys) {
+      const value = record[key];
+
+      if (Array.isArray(value)) return value;
+    }
+  }
+
+  return [];
+};
+
+/**
+ * Maps a levy breakdown row (a month or payment mode) from an unknown API
+ * payload. The quarterly endpoints have no declared response model yet, so
+ * every field is read through candidate keys and falls back to safe defaults.
+ */
+export const mapLatraQuarterlyBreakdown = (
+  raw: unknown,
+): LatraQuarterlyBreakdown => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const key = levyNullableString(
+    firstOf(
+      source,
+      [
+        "key",
+        "month",
+        "mode",
+        "payment_method",
+        "paymentMethod",
+        "period",
+        "id",
+      ],
+      null,
+    ),
+  );
+  const label = levyNullableString(
+    firstOf(
+      source,
+      [
+        "label",
+        "month_label",
+        "monthLabel",
+        "mode_label",
+        "modeLabel",
+        "month",
+        "mode",
+        "payment_method",
+        "paymentMethod",
+        "name",
+        "period",
+      ],
+      null,
+    ),
+  );
+
+  return {
+    ...source,
+    key,
+    label: label ?? key ?? "—",
+    ridesCount: levyNumber(
+      firstOf(
+        source,
+        [
+          "rides_count",
+          "ridesCount",
+          "ride_count",
+          "rideCount",
+          "trip_count",
+          "tripCount",
+          "trips",
+          "count",
+        ],
+        0,
+      ),
+    ),
+    totalLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        [
+          "total_levy_tzs",
+          "totalLevyTzs",
+          "total_levy",
+          "totalLevy",
+          "levy_tzs",
+          "levyTzs",
+          "total",
+          "amount",
+        ],
+        null,
+      ),
+    ),
+    mobileMoneyLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        [
+          "mobile_money_levy_tzs",
+          "mobileMoneyLevyTzs",
+          "mobile_money_levy",
+          "mobileMoneyLevy",
+          "mobile_money",
+          "mobileMoney",
+        ],
+        null,
+      ),
+    ),
+    cashLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy", "cash"],
+        null,
+      ),
+    ),
+  };
+};
+
+/**
+ * Maps a fiscal-quarter levy summary. Missing quarter/fiscal-year metadata is
+ * derived from the start date using the Tanzanian July–June fiscal calendar.
+ */
+export const mapLatraLevyQuarterlySummary = (
+  raw: unknown,
+): LatraLevyQuarterlySummary => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const startDate = levyNullableString(
+    firstOf(
+      source,
+      [
+        "start_date",
+        "startDate",
+        "quarter_start",
+        "quarterStart",
+        "period_start",
+        "periodStart",
+        "from",
+        "date_from",
+      ],
+      null,
+    ),
+  );
+  const endDate = levyNullableString(
+    firstOf(
+      source,
+      [
+        "end_date",
+        "endDate",
+        "quarter_end",
+        "quarterEnd",
+        "period_end",
+        "periodEnd",
+        "to",
+        "date_to",
+      ],
+      null,
+    ),
+  );
+  const derivedStart = (() => {
+    if (!startDate) return null;
+
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate);
+
+    if (dateOnly) {
+      const date = new Date(
+        Number(dateOnly[1]),
+        Number(dateOnly[2]) - 1,
+        Number(dateOnly[3]),
+      );
+
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    const date = new Date(startDate);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+  })();
+  const derived = derivedStart ? fiscalQuarterForDate(derivedStart) : null;
+  const quarter =
+    levyQuarterNumber(
+      firstOf(
+        source,
+        ["quarter", "quarter_number", "quarterNumber", "quarter_index", "q"],
+        null,
+      ),
+    ) ??
+    derived?.quarter ??
+    null;
+  const fiscalYear =
+    levyNullableString(
+      firstOf(
+        source,
+        ["fiscal_year", "fiscalYear", "financial_year", "financialYear", "fy"],
+        null,
+      ),
+    ) ??
+    derived?.fiscalYear ??
+    null;
+  const quarterLabel =
+    levyNullableString(
+      firstOf(
+        source,
+        ["quarter_label", "quarterLabel", "quarter_name", "quarterName"],
+        null,
+      ),
+    ) ??
+    (quarter ? `Q${quarter}` : null) ??
+    derived?.quarterLabel ??
+    null;
+  const explicitLabel = levyNullableString(
+    firstOf(
+      source,
+      [
+        "label",
+        "quarter_label",
+        "quarterLabel",
+        "name",
+        "period_label",
+        "periodLabel",
+      ],
+      null,
+    ),
+  );
+
+  return {
+    ...source,
+    quarter,
+    quarterLabel,
+    fiscalYear,
+    label:
+      explicitLabel ??
+      (quarterLabel && fiscalYear
+        ? `${quarterLabel} · FY ${fiscalYear}`
+        : (quarterLabel ?? derived?.label ?? null)),
+    startDate,
+    endDate,
+    ridesCount: levyNumber(
+      firstOf(
+        source,
+        [
+          "rides_count",
+          "ridesCount",
+          "ride_count",
+          "rideCount",
+          "trip_count",
+          "tripCount",
+          "total_rides",
+          "totalRides",
+        ],
+        0,
+      ),
+    ),
+    totalLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        [
+          "total_levy_tzs",
+          "totalLevyTzs",
+          "total_levy",
+          "totalLevy",
+          "levy_tzs",
+          "levyTzs",
+          "collected_levy_tzs",
+          "collectedLevyTzs",
+        ],
+        null,
+      ),
+    ),
+    mobileMoneyLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        [
+          "mobile_money_levy_tzs",
+          "mobileMoneyLevyTzs",
+          "mobile_money_levy",
+          "mobileMoneyLevy",
+        ],
+        null,
+      ),
+    ),
+    cashLevyTzs: levyNullableNumber(
+      firstOf(
+        source,
+        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy"],
+        null,
+      ),
+    ),
+    byMonth: levyBreakdownList(source, [
+      "by_month",
+      "byMonth",
+      "by_months",
+      "byMonths",
+      "months",
+      "monthly",
+      "monthly_breakdown",
+      "monthlyBreakdown",
+      "month_breakdown",
+      "monthBreakdown",
+    ]).map(mapLatraQuarterlyBreakdown),
+    byMode: levyBreakdownList(source, [
+      "by_mode",
+      "byMode",
+      "modes",
+      "mode_breakdown",
+      "modeBreakdown",
+      "by_payment_mode",
+      "byPaymentMode",
+      "payment_modes",
+      "paymentModes",
+    ]).map(mapLatraQuarterlyBreakdown),
+  };
+};
+
+/**
+ * Maps the quarterly history payload. The backend may return a bare array or
+ * wrap the list in `quarters`, `items`, `results`, `periods` or `data`.
+ */
+export const mapLatraLevyQuarterlyHistory = (
+  raw: unknown,
+): LatraLevyQuarterlyHistory => {
+  const source =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const list = Array.isArray(raw)
+    ? raw
+    : (([
+        source.quarters,
+        source.items,
+        source.results,
+        source.periods,
+        source.data,
+      ].find((value) => Array.isArray(value)) as unknown[] | undefined) ?? []);
+  const quarters = list.map(mapLatraLevyQuarterlySummary);
+
+  return {
+    ...source,
+    quarters,
+    total: levyNumber(
+      firstOf(
+        source,
+        ["total", "count", "total_quarters", "totalQuarters"],
+        quarters.length,
+      ),
+    ),
   };
 };

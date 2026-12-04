@@ -112,3 +112,35 @@ export interface LatraRemittanceList {
   total: number;
   [key: string]: unknown;
 }
+
+export interface LatraQuarterlyBreakdown {
+  key: string | null;
+  label: string;
+  ridesCount: number;
+  totalLevyTzs: number | null;
+  mobileMoneyLevyTzs: number | null;
+  cashLevyTzs: number | null;
+  [key: string]: unknown;
+}
+
+export interface LatraLevyQuarterlySummary {
+  quarter: number | null;
+  quarterLabel: string | null;
+  fiscalYear: string | null;
+  label: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  ridesCount: number;
+  totalLevyTzs: number | null;
+  mobileMoneyLevyTzs: number | null;
+  cashLevyTzs: number | null;
+  byMonth: LatraQuarterlyBreakdown[];
+  byMode: LatraQuarterlyBreakdown[];
+  [key: string]: unknown;
+}
+
+export interface LatraLevyQuarterlyHistory {
+  quarters: LatraLevyQuarterlySummary[];
+  total: number;
+  [key: string]: unknown;
+}

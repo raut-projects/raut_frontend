@@ -104,6 +104,8 @@ export const API_ROUTES = {
   latraSubmissionStats: "/latra/submissions/stats",
   latraLevyOutstanding: "/latra/levy/outstanding",
   latraLevyByPeriod: "/latra/levy/by-period",
+  latraLevyQuarterlyCurrent: "/latra/levy/quarterly/current",
+  latraLevyQuarterlyHistory: "/latra/levy/quarterly/history",
   latraLevyRemittance: "/latra/levy/remittance",
   latraLevyRemittances: "/latra/levy/remittances",
   latraLevyRemittanceDetail: (remittanceId) =>
@@ -214,7 +216,7 @@ export const API_ROUTES = {
 
   // onboarding statistics
   onboardingStats: "/admin/analytics/onboarding/stats",
-  onboardingUsers: "/admin/analytics/onboarding/users"
+  onboardingUsers: "/admin/analytics/onboarding/users",
 };
 
 /**
@@ -235,5 +237,3 @@ export const REFRESH_TOKEN_FIELD = "refresh_token";
 
 /** Default API request timeout in milliseconds (15 seconds). */
 export const REQUEST_TIMEOUT_MS = 15000;
-
-
