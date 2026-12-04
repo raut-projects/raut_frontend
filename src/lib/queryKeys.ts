@@ -39,6 +39,7 @@ export const queryKeys = {
     all: ["routes"],
     lists: () => ["routes", "list"],
     list: (params) => ["routes", "list", params],
+    detail: (routeId) => ["routes", "detail", routeId],
     summary: ["routes", "summary"],
   },
   payouts: {

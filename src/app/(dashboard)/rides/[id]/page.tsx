@@ -13,6 +13,7 @@ import {
   Copy,
   CreditCard,
   Phone,
+  Route as RouteIcon,
   Scale,
   ShieldCheck,
   Users,
@@ -423,6 +424,11 @@ export default function RideDetailPage() {
   const status = ride.overview.status;
   const cancelled = status === "Cancelled";
   const latraSubmitted = ride.compliance.latraSubmitted === true;
+  const routeId = ride.journey.routeId;
+  const routeHref =
+    routeId && routeId !== "00000000-0000-0000-0000-000000000000"
+      ? `/routes?selected=${encodeURIComponent(routeId)}`
+      : null;
 
   return (
     <div className="space-y-4">
@@ -481,7 +487,21 @@ export default function RideDetailPage() {
 
       {/* -------------------- row 1: journey + fare hero -------------------- */ }
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Journey" icon={ CarFront } className="lg:col-span-8">
+        <Panel
+          title="Journey"
+          icon={ CarFront }
+          className="lg:col-span-8"
+          action={
+            routeHref ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={ routeHref }>
+                  <RouteIcon className="h-3.5 w-3.5" />
+                  View route
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        >
           {/* <RouteLine
             pickup={ ride.journey.pickupName }
             dropoff={ ride.journey.dropoffName }

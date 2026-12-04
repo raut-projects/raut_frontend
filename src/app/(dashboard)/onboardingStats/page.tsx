@@ -132,7 +132,7 @@ export default function OnboardingPage() {
                                         <tr key={ user.id } className="transition-colors hover:bg-slate-50/70">
                                             <td className="table-td">
                                                 <p className="font-medium text-slate-900">{ name || "Unnamed account" }</p>
-                                                <p className="mt-0.5 max-w-64 truncate font-mono text-xs text-slate-400" title={ user.id }>{ email || `ID ${user.id}` }</p>
+                                                {/* <p className="mt-0.5 max-w-64 truncate font-mono text-xs text-slate-400" title={ user.id }>{ email || `ID ${user.id}` }</p> */}
                                             </td>
                                             <td className="table-td">{ phone || "—" }</td>
                                             <td className="table-td">

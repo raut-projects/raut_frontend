@@ -56,6 +56,16 @@ export async function listRoutes({
   };
 }
 
+export async function getRouteDetail(
+  routeId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
+  const data = await apiGet(API_ROUTES.routeDetail(routeId), { signal });
+  const route = data?.route ?? data;
+
+  return mapRoute(route);
+}
+
 export async function getRouteSummary({
   signal,
 }: { signal?: AbortSignal } = {}) {

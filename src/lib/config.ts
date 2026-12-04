@@ -146,6 +146,8 @@ export const API_ROUTES = {
   rideRefund: (rideId: string) =>
     `/admin/rides/${encodeURIComponent(rideId)}/refund`,
   routes: "/admin/routes",
+  routeDetail: (routeId: string) =>
+    `/admin/route/${encodeURIComponent(routeId)}`,
   documents: "/admin/documents",
   transactions: "/admin/transactions",
   transactionDetail: (transactionId: string) =>
