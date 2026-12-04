@@ -5,6 +5,14 @@ import { ArrowLeft, ArrowRight, RefreshCw, Users } from "lucide-react";
 import { OnboardingStats } from "@/components/onboardingStats/onboardingStatsCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { useOnboardingUsers } from "@/hooks/useOnboarding";
 import type { OnboardingCategory, OnboardingUser } from "@/types/onboarding";
 
@@ -111,17 +119,17 @@ export default function OnboardingPage() {
                         <p className="mt-1 text-sm text-slate-500">No accounts are currently in this onboarding stage.</p>
                     </div>
                 ) : (
-                    <div className="overflow-x-auto border-t border-slate-100">
-                        <table className="w-full min-w-175 text-left text-sm">
-                            <thead className="bg-slate-50/60">
-                                <tr>
-                                    <th scope="col" className="table-th">User</th>
-                                    <th scope="col" className="table-th">Phone</th>
-                                    <th scope="col" className="table-th">Stage</th>
-                                    <th scope="col" className="table-th">Milestone date</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
+                    <div className="border-t border-slate-100">
+                        <Table className="min-w-175">
+                            <TableHeader className="bg-slate-50/60">
+                                <TableRow>
+                                    <TableHead scope="col">User</TableHead>
+                                    <TableHead scope="col">Phone</TableHead>
+                                    <TableHead scope="col">Stage</TableHead>
+                                    <TableHead scope="col">Milestone date</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 { users.map((user) => {
                                     const name = userField(user, "full_name");
                                     const phone = userField(user, "phone");
@@ -129,23 +137,23 @@ export default function OnboardingPage() {
                                     const status = userField(user, "driver_status");
                                     const date = userField(user, "driver_docs_submitted_at") ?? userField(user, "profile_completed_at");
                                     return (
-                                        <tr key={ user.id } className="transition-colors hover:bg-slate-50/70">
-                                            <td className="table-td">
+                                        <TableRow key={ user.id }>
+                                            <TableCell>
                                                 <p className="font-medium text-slate-900">{ name || "Unnamed account" }</p>
-                                                {/* <p className="mt-0.5 max-w-64 truncate font-mono text-xs text-slate-400" title={ user.id }>{ email || `ID ${user.id}` }</p> */}
-                                            </td>
-                                            <td className="table-td">{ phone || "—" }</td>
-                                            <td className="table-td">
+                                                {/* <p className="mt-0.5 max-w-64 truncate font-mono text-xs text-slate-400" title={ user.id }>{ email || `ID ${user.id}` }</p> */ }
+                                            </TableCell>
+                                            <TableCell>{ phone || "-" }</TableCell>
+                                            <TableCell>
                                                 <Badge variant={ category === "drivers_rejected" || category === "drivers_suspended" ? "destructive" : category === "drivers_pending_verification" ? "secondary" : "outline" } className="font-medium">
                                                     { status || activeCategory.label }
                                                 </Badge>
-                                            </td>
-                                            <td className="table-td">{ formatDate(date) }</td>
-                                        </tr>
+                                            </TableCell>
+                                            <TableCell>{ formatDate(date) }</TableCell>
+                                        </TableRow>
                                     );
                                 }) }
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 ) }
 
