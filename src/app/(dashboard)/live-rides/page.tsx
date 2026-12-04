@@ -31,6 +31,7 @@ import {
 } from "@/lib/liveRides";
 import type { LiveRide } from "@/lib/liveRides";
 import SidePanel from "@/components/SidePanel";
+import GoogleMap from "@/shared/googleMap";
 
 type RefundOption = "full" | "partial" | "none";
 
@@ -346,12 +347,12 @@ export default function LiveRidesPage() {
       </div>
 
       <div className={ `grid gap-4 ${viewMode === "both"
-        ? "grid-cols-1 xl:h-[min(72vh,720px)] xl:min-h-[560px] xl:grid-cols-[minmax(0,1.65fr)_minmax(340px,0.82fr)]"
-        : "h-[min(72vh,720px)] min-h-[560px] grid-cols-1"
+        ? "grid-cols-1 xl:h-[min(72vh,720px)] xl:min-h-140 xl:grid-cols-[minmax(0,1.65fr)_minmax(340px,0.82fr)]"
+        : "h-[min(72vh,720px)] min-h-140 grid-cols-1"
         }` }>
         { showMap && (
-          <section className="relative min-h-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Live ride map">
-            <LiveMap
+          <section className="relative min-h-140 overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Live ride map">
+            {/* <LiveMap
               rides={ filtered }
               selectedRideId={ selectedRideId }
               hoveredRideId={ hoveredRideId }
@@ -359,7 +360,28 @@ export default function LiveRidesPage() {
               onRideHover={ setHoveredRideId }
               google={ google }
               hasGoogleMaps={ mapsReady }
-            />
+            /> */}
+            { selectedRide &&
+            selectedRide.pickup.lat !== 0 &&
+            selectedRide.pickup.lng !== 0 &&
+            selectedRide.dropoff.lat !== 0 &&
+            selectedRide.dropoff.lng !== 0 ? (
+              <GoogleMap
+                src={ `https://www.google.com/maps?output=embed&saddr=${selectedRide.pickup.lat},${selectedRide.pickup.lng}&daddr=${selectedRide.dropoff.lat},${selectedRide.dropoff.lng}` }
+                height="100%"
+                className="h-full"
+                pickupLat={ selectedRide.pickup.lat }
+                pickupLng={ selectedRide.pickup.lng }
+                dropoffLat={ selectedRide.dropoff.lat }
+                dropoffLng={ selectedRide.dropoff.lng }
+              />
+            ) : (
+              <div className="flex h-87.5 items-center justify-center rounded-xl border border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  Location coordinates are unavailable.
+                </p>
+              </div>
+            ) }
             { selectedRide && (
               <div className="absolute inset-x-3 bottom-3 z-10 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg shadow-slate-900/10 sm:inset-x-auto sm:left-4 sm:bottom-4 sm:w-[min(420px,calc(100%-2rem))]">
                 <div className="flex items-start justify-between gap-3" aria-live="polite">
@@ -390,7 +412,7 @@ export default function LiveRidesPage() {
           </section>
         ) }
         { showList && (
-          <section className="min-h-[560px] overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Current live rides">
+          <section className="min-h-140 overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Current live rides">
             <LiveRidesList
               rides={ visible }
               totalRideCount={ filtered.length }

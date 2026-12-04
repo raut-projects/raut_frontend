@@ -27,6 +27,7 @@ import type {
 import { Clock3 } from "lucide-react";
 
 import { useSession } from "@/hooks/useSession";
+import GoogleMap from "@/shared/googleMap";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("en-TZ", {
   weekday: "short",
@@ -233,7 +234,11 @@ function Dashboard() {
           </div>
         </section>
         <OperationsStatCards />
-        <LiveMapPreview />
+        <GoogleMap 
+          src="https://www.google.com/maps?output=embed&saddr=-6.8000,39.2000&daddr=-6.9000,39.3000"
+          height="400px"
+          className="w-full overflow-hidden rounded-xl"
+        />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <HourlyRevenueChart />
           <SystemHealthWidget />

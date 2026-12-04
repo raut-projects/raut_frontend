@@ -29,6 +29,7 @@ import { useToast } from "@/components/toastContext";
 import { Can } from "@/components/Can";
 import { PERMISSIONS } from "@/lib/permissions";
 import { formatMoney } from "@/services/mappers";
+import GoogleMap from "@/shared/googleMap";
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -204,76 +205,76 @@ function Person({
   );
 }
 
-function RouteLine({
-  pickup,
-  dropoff,
-  progress,
-  cancelled,
-}: {
-  pickup: string;
-  dropoff: string;
-  progress: number;
-  cancelled: boolean;
-}) {
-  return (
-    <div
-      className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-5"
-      style={ {
-        backgroundImage: "radial-gradient(circle, rgb(203 213 225 / 0.7) 1px, transparent 1px)",
-        backgroundSize: "18px 18px",
-      } }
-    >
-      <div className="relative h-24">
-        <svg
-          viewBox="0 0 600 96"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full"
-          aria-hidden="true"
-        >
-          <path
-            d="M 16 72 C 160 72, 180 20, 300 24 S 460 76, 584 24"
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray="2 8"
-            className="stroke-slate-300"
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            d="M 16 72 C 160 72, 180 20, 300 24 S 460 76, 584 24"
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            pathLength={ 100 }
-            strokeDasharray={ `${cancelled ? 0 : progress} 100` }
-            className="stroke-brand-600"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <span className="absolute bottom-3 left-0 h-4 w-4 rounded-full border-4 border-white bg-brand-600 shadow ring-1 ring-brand-600/30" />
-        <span className="absolute right-0 top-3 h-4 w-4 rounded-full border-4 border-white bg-emerald-600 shadow ring-1 ring-emerald-600/30" />
-        { !cancelled && progress > 0 && progress < 100 ? (
-          <span
-            className="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-700 shadow ring-1 ring-slate-200"
-            style={ { left: `${progress}%` } }
-          >
-            <CarFront className="h-4 w-4" />
-          </span>
-        ) : null }
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="min-w-0">
-          <p className="type-meta">Pickup</p>
-          <p className="text-sm font-semibold text-slate-900">{ valueOrDash(pickup) }</p>
-        </div>
-        <div className="min-w-0 sm:text-right">
-          <p className="type-meta">Drop-off</p>
-          <p className="text-sm font-semibold text-slate-900">{ valueOrDash(dropoff) }</p>
-        </div>
-      </div>
-    </div>
-  );
-}
+// function RouteLine({
+//   pickup,
+//   dropoff,
+//   progress,
+//   cancelled,
+// }: {
+//   pickup: string;
+//   dropoff: string;
+//   progress: number;
+//   cancelled: boolean;
+// }) {
+//   return (
+//     <div
+//       className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-5"
+//       style={ {
+//         backgroundImage: "radial-gradient(circle, rgb(203 213 225 / 0.7) 1px, transparent 1px)",
+//         backgroundSize: "18px 18px",
+//       } }
+//     >
+//       <div className="relative h-24">
+//         <svg
+//           viewBox="0 0 600 96"
+//           preserveAspectRatio="none"
+//           className="absolute inset-0 h-full w-full"
+//           aria-hidden="true"
+//         >
+//           <path
+//             d="M 16 72 C 160 72, 180 20, 300 24 S 460 76, 584 24"
+//             fill="none"
+//             strokeWidth="3"
+//             strokeLinecap="round"
+//             strokeDasharray="2 8"
+//             className="stroke-slate-300"
+//             vectorEffect="non-scaling-stroke"
+//           />
+//           <path
+//             d="M 16 72 C 160 72, 180 20, 300 24 S 460 76, 584 24"
+//             fill="none"
+//             strokeWidth="3"
+//             strokeLinecap="round"
+//             pathLength={ 100 }
+//             strokeDasharray={ `${cancelled ? 0 : progress} 100` }
+//             className="stroke-brand-600"
+//             vectorEffect="non-scaling-stroke"
+//           />
+//         </svg>
+//         <span className="absolute bottom-3 left-0 h-4 w-4 rounded-full border-4 border-white bg-brand-600 shadow ring-1 ring-brand-600/30" />
+//         <span className="absolute right-0 top-3 h-4 w-4 rounded-full border-4 border-white bg-emerald-600 shadow ring-1 ring-emerald-600/30" />
+//         { !cancelled && progress > 0 && progress < 100 ? (
+//           <span
+//             className="absolute top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand-700 shadow ring-1 ring-slate-200"
+//             style={ { left: `${progress}%` } }
+//           >
+//             <CarFront className="h-4 w-4" />
+//           </span>
+//         ) : null }
+//       </div>
+//       <div className="mt-4 grid gap-4 sm:grid-cols-2">
+//         <div className="min-w-0">
+//           <p className="type-meta">Pickup</p>
+//           <p className="text-sm font-semibold text-slate-900">{ valueOrDash(pickup) }</p>
+//         </div>
+//         <div className="min-w-0 sm:text-right">
+//           <p className="type-meta">Drop-off</p>
+//           <p className="text-sm font-semibold text-slate-900">{ valueOrDash(dropoff) }</p>
+//         </div>
+//       </div>
+//     </div>
+//   );
+// }
 
 type TimelineEvent = {
   key: string;
@@ -481,17 +482,35 @@ export default function RideDetailPage() {
       {/* -------------------- row 1: journey + fare hero -------------------- */ }
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel title="Journey" icon={ CarFront } className="lg:col-span-8">
-          <RouteLine
+          {/* <RouteLine
             pickup={ ride.journey.pickupName }
             dropoff={ ride.journey.dropoffName }
             progress={ statusProgress[status] ?? 0 }
             cancelled={ cancelled }
-          />
+          /> */}
+          { ride.journey.pickupLat !== null &&
+            ride.journey.pickupLng !== null &&
+            ride.journey.dropoffLat !== null &&
+            ride.journey.dropoffLng !== null ? (
+            <GoogleMap
+              src={ `https://www.google.com/maps?output=embed&saddr=${ride.journey.pickupLat},${ride.journey.pickupLng}&daddr=${ride.journey.dropoffLat},${ride.journey.dropoffLng}` }
+              height="280px"
+              className="mt-4"
+              pickupLat={ ride.journey.pickupLat }
+              pickupLng={ ride.journey.pickupLng }
+              dropoffLat={ ride.journey.dropoffLat }
+              dropoffLng={ ride.journey.dropoffLng }
+            />
+          ) : (
+            <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
+              Pickup or drop-off coordinates are unavailable.
+            </div>
+          ) }
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Info label="Ride type" value={ ride.overview.modeLabel } />
             <Info label="Seats requested" value={ String(ride.overview.seatsRequested) } />
             <Info label="Shared" value={ ride.overview.isShared ? "Yes" : "No" } />
-            <Info label="Route ID" value={ valueOrDash(ride.journey.routeId) } copyLabel="Route ID" />
+            {/* <Info label="Route ID" value={ valueOrDash(ride.journey.routeId) } copyLabel="Route ID" /> */ }
           </div>
         </Panel>
 
@@ -523,17 +542,17 @@ export default function RideDetailPage() {
         <Panel title="Rider and driver" icon={ Users } className="lg:col-span-7">
           <div className="grid gap-3 md:grid-cols-2">
             <Person role="Rider" name={ ride.rider.name } phone={ ride.rider.phone } accent="brand">
-              <Info label="Rider ID" value={ valueOrDash(ride.rider.id) } copyLabel="Rider ID" />
+              {/* <Info label="Rider ID" value={ valueOrDash(ride.rider.id) } copyLabel="Rider ID" /> */ }
             </Person>
 
             { ride.driver.isAssigned ? (
               <Person role="Driver" name={ ride.driver.name } phone={ ride.driver.phone } accent="emerald">
-                <Info label="Driver ID" value={ valueOrDash(ride.driver.id) } copyLabel="Driver ID" />
-                <Info
+                {/* <Info label="Driver ID" value={ valueOrDash(ride.driver.id) } copyLabel="Driver ID" /> */ }
+                {/* <Info
                   label="Assigned driver ID"
                   value={ valueOrDash(ride.driver.assignedId) }
                   copyLabel="Assigned driver ID"
-                />
+                /> */}
               </Person>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
