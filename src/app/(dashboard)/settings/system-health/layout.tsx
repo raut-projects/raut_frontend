@@ -8,7 +8,7 @@ export default function SystemHealthLayout({
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <SystemHealthTabs />
-      {children}
+      { children }
     </div>
   );
 }
