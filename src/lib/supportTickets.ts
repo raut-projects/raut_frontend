@@ -62,7 +62,8 @@ export type SupportTicketMessageRole =
   | SupportTicketRequesterType
   | "System"
   | "Bot"
-  | "Agent";
+  | "Agent"
+  | "Reporter";
 
 export type SupportTicketMessage = {
   id: string;
@@ -251,6 +252,38 @@ export function ticketAgentName(
   return (
     agents.find((agent) => agent.id === ticket.assigneeId)?.name ?? "Assigned"
   );
+}
+
+export function resolveSupportTicketMessageAuthor(
+  message: Pick<SupportTicketMessage, "role" | "senderId" | "author">,
+  options: {
+    requesterId: string;
+    requesterName?: string;
+    agents: SupportAgent[];
+  },
+) {
+  if (message.role === "Agent") {
+    const agent = options.agents.find((item) => item.id === message.senderId);
+    return agent?.name || "Staff/Agent";
+  }
+
+  if (
+    message.role === "Reporter" ||
+    message.role === "Rider" ||
+    message.role === "Driver" ||
+    message.role === "Other"
+  ) {
+    if (message.senderId && message.senderId === options.requesterId) {
+      return options.requesterName || "Customer/Rider";
+    }
+
+    return "Customer/Driver";
+  }
+
+  if (message.role === "Bot") return "Bot";
+  if (message.role === "System") return "System";
+
+  return message.author || "Customer/Rider";
 }
 
 /**

@@ -21,7 +21,7 @@ function loadGoogleMaps(key: string): Promise<any> {
     if ((window as any).google?.maps) return check();
     const script = document.createElement("script");
     // `visualization` powers the live-map heat layer; `weekly` avoids pinning.
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=visualization&v=weekly`;
+    script.src = `https://maps.googleapis.com/maps/api/dir/js?key=${encodeURIComponent(key)}&libraries=visualization&v=weekly`;
     script.async = true;
     script.onload = () => check();
     script.onerror = reject;

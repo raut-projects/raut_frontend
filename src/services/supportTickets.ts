@@ -207,6 +207,15 @@ const mapMessageRole = (value: unknown): SupportTicketMessage["role"] => {
   if (role === "rider" || role === "customer" || role === "passenger") {
     return "Rider";
   }
+  if (role === "reporter" || role === "requester") return "Reporter";
+  if (
+    role === "agent" ||
+    role === "staff" ||
+    role === "support" ||
+    role === "admin"
+  ) {
+    return "Agent";
+  }
   if (role === "bot" || role === "assistant") return "Bot";
   if (role === "system") return "System";
   return "Agent";

@@ -131,12 +131,12 @@ function ViewRoutePanel({ open, onClose, route, isLoading, error }) {
                 {formatCoordinates(route.destLat, route.destLng)}
               </div>
             </label>
-            <label className="block">
+            {/* <label className="block">
               <span className={labelClass}>Route ID</span>
               <div className={`${valueClass} truncate`}>
                 {route.routeId ?? route.id}
               </div>
-            </label>
+            </label> */}
           </div>
         </section>
 

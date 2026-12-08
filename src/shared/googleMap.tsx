@@ -12,7 +12,7 @@ export default function GoogleMap({
     const origin = `${pickupLat},${pickupLng}`;
     const destination = `${dropoffLat},${dropoffLng}`;
 
-    const mapUrl = `https://www.google.com/maps?output=embed&saddr=${origin}&daddr=${destination}`;
+    // const mapUrl = `https://www.google.com/maps/dir/?output=embed&saddr=${origin}&daddr=${destination}`;
     return (
         <div
             className={ `w-full overflow-hidden rounded-xl ${className ?? ""}` }

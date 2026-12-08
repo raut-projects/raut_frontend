@@ -1691,8 +1691,8 @@ function DriverDetailsPage() {
                             </div>
 
                             <dl className="mt-4 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-                              <InfoField label="Vehicle ID" value={ vehicleRecord?.id } />
-                              <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } />
+                              {/* <InfoField label="Vehicle ID" value={ vehicleRecord?.id } /> */}
+                              {/* <InfoField label="Driver ID" value={ vehicleRecord?.driver_id } /> */}
                               <InfoField
                                 label="Make / model"
                                 value={

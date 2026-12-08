@@ -214,10 +214,10 @@ export default function ViewTransactionPanel({
               <span className={labelClass}>External reference</span>
               <div className={valueClass}>{transaction.externalRef ?? "—"}</div>
             </label>
-            <label className="block">
+            {/* <label className="block">
               <span className={labelClass}>Transaction ID</span>
               <div className={valueClass}>{transaction.id ?? "—"}</div>
-            </label>
+            </label> */}
           </div>
         </section>
 

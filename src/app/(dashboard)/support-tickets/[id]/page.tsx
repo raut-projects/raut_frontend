@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSession } from "@/hooks/useSession";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSupportAgents, useSupportTicket } from "@/hooks/useSupportTickets";
 import { TicketStatusBadge } from "@/components/statusBadges";
@@ -44,6 +43,7 @@ import {
   formatTicketDateTime,
   formatTicketJoinedDate,
   formatTicketSlaSeconds,
+  resolveSupportTicketMessageAuthor,
   SUPPORT_TICKET_PRIORITIES,
   TICKET_PRIORITY_LABELS,
   ticketAgentName,
@@ -97,7 +97,6 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
   const ticket = ticketQuery.data?.ticket;
   const detail = ticketQuery.data?.detail;
   const agents = agentsQuery.data ?? [];
-  const session = useSession();
   const toast = useToast();
   const { has } = usePermissions();
   const canAssign = has(PERMISSIONS.SUPPORT_TICKETS_ASSIGN);
@@ -559,12 +558,12 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
                       ) }
                     </dd>
                   </div>
-                  <div>
+                  {/* <div>
                     <dt className={ labelClass }>Account</dt>
                     <dd className={ valueClass }>
                       { detail.user.accountId ?? ticket.requesterId }
                     </dd>
-                  </div>
+                  </div> */}
                   <div>
                     <dt className={ labelClass }>Joined</dt>
                     <dd className={ valueClass }>
@@ -641,12 +640,12 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
                   <dt className={ labelClass }>Assigned to</dt>
                   <dd className={ valueClass }>{ assigneeName }</dd>
                 </div>
-                <div>
+                {/* <div>
                   <dt className={ labelClass }>Requester ID</dt>
                   <dd className="break-all font-mono text-xs text-slate-600">
                     { ticket.requesterId || "—" }
                   </dd>
-                </div>
+                </div> */}
               </dl>
             </section>
 
@@ -674,23 +673,14 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
               ) : (
                 <div className="mt-3 space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                   { detail.messages.map((message) => {
-                    const isRequesterMessage =
-                      message.senderId === ticket.requesterId ||
-                      message.role === "Rider" ||
-                      message.role === "Driver" ||
-                      message.role === "Other";
-                    const isOutgoing =
-                      !isRequesterMessage &&
-                      (message.role === "Agent" ||
-                        Boolean(message.internal) ||
-                        (session?.id != null && message.senderId === session.id));
+                    const isOutgoing = message.role === "Agent";
                     const isBot =
                       message.role === "Bot" || message.role === "System";
-                    const authorLabel = isOutgoing
-                      ? message.author === "Agent"
-                        ? (session?.name ?? "Support")
-                        : message.author
-                      : (detail.user.name || message.author);
+                    const authorLabel = resolveSupportTicketMessageAuthor(message, {
+                      requesterId: ticket.requesterId,
+                      requesterName: detail.user.name,
+                      agents,
+                    });
 
                     return (
                       <article

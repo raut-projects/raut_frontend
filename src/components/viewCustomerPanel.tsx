@@ -49,12 +49,12 @@ export function CustomerDetails({ customer }) {
         <div className={valueClass}>{customer.joined}</div>
       </label>
 
-      {customer.id != null && (
+      {/* {customer.id != null && (
         <label className="block">
           <span className={labelClass}>Customer ID</span>
           <div className={valueClass}>#{customer.id}</div>
         </label>
-      )}
+      )} */}
     </div>
   );
 }
