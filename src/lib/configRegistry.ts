@@ -840,6 +840,18 @@ export const OPERATIONS_SECTIONS: ConfigSectionSpec[] = [
       CONFIG_FIELDS["ride.waiting_charge_per_minute_tzs"],
     ],
   },
+  {
+    id: "operations-app-updates",
+    title: "App updates",
+    description: "Minimum and latest supported mobile app builds.",
+    fields: [],
+  },
+  {
+    id: "operations-payments",
+    title: "Payments",
+    description: "Payment provider and related operational settings.",
+    fields: [],
+  },
 ];
 
 export const LATRA_SECTION: ConfigSectionSpec = {
@@ -1380,9 +1392,60 @@ export function formatConfigValue(
   }
 }
 
+const sectionLabelForKey = (key: string) => {
+  const prefix = String(key ?? "").split(".")[0] ?? "settings";
+  if (prefix === "app_update") return "App updates";
+  if (prefix === "payment") return "Payments";
+  return humanizeKey(prefix);
+};
+
+const targetSectionId = (record: ConfigRecord, sections: ConfigSectionSpec[]) => {
+  const key = record.key;
+  const has = (id: string) => sections.some((section) => section.id === id);
+
+  if (key.startsWith("quote.")) return "operations-quoting";
+  if (key.startsWith("ride.")) return "operations-rides";
+  if (key.startsWith("app_update.")) return "operations-app-updates";
+  if (key.startsWith("payment.")) return "operations-payments";
+
+  if (key.startsWith("surge.")) return "private-surge";
+  if (key === "pricing.min_fare" || key === "pricing.rounding_increment")
+    return "private-rules";
+  if (key.startsWith("commission.")) {
+    if (key.includes("public")) return "public-commission";
+    if (key.includes("private")) return "private-commission";
+    return "duo-commission";
+  }
+  if (key.startsWith("pricing.base_fare.")) {
+    if (/\.boda$|\.bajaji$/.test(key)) return "public-base";
+    if (/\.xl$/.test(key)) return "private-xl";
+    return "private-fare";
+  }
+  if (key.startsWith("pricing.per_km_rate.")) {
+    if (/\.boda$|\.bajaji$/.test(key)) return "public-distance";
+    if (/\.xl$/.test(key)) return "private-xl";
+    return "private-fare";
+  }
+  if (key.startsWith("duo.")) {
+    if (/(discount|max_fare_ratio|overlap_bonus|subsid|earning_protection|min_fare|base_fare)/.test(key))
+      return "duo-discounts";
+    if (/(max_coriders|search_radius|pickup_wait|matching)/.test(key))
+      return "duo-matching";
+    return "duo-commission";
+  }
+
+  const prefix = key.split(".")[0];
+  const prefixed = sections.find((section) =>
+    section.fields.some((field) => fieldRecordKey(field.key).startsWith(`${prefix}.`)),
+  );
+  if (prefixed) return prefixed.id;
+  if (sections.length === 1) return sections[0].id;
+  return has("operations-rides") ? "operations-rides" : sections[0]?.id ?? "settings";
+};
+
 /**
  * Filters sections to the fields present in `records` and appends any leftover
- * keys under an "Other settings" section. Sections with no fields are dropped.
+ * config keys into a matching section. Sections with no fields are dropped.
  */
 export function sectionsForRecords(
   sections: ConfigSectionSpec[],
@@ -1402,27 +1465,36 @@ export function sectionsForRecords(
       fields.forEach((spec) => covered.add(fieldRecordKey(spec.key)));
 
       return { ...section, fields };
-    })
-    .filter((section) => section.fields.length > 0);
+    });
 
   const extra = records.filter(
     (record) => !record.hidden && !covered.has(record.key),
   );
 
-  if (extra.length) {
-    resolved.push({
-      id: "other",
-      title: "Other settings",
-      description: "Additional configuration keys returned by the API.",
-      fields: extra
-        .flatMap(fieldSpecsFor)
-        .sort(
-          (a, b) =>
-            (a.order ?? 10_000) - (b.order ?? 10_000) ||
-            a.label.localeCompare(b.label),
-        ),
-    });
+  for (const record of extra) {
+    const sectionId = targetSectionId(record, resolved);
+    let section = resolved.find((item) => item.id === sectionId);
+    if (!section) {
+      section = {
+        id: sectionId,
+        title: sectionLabelForKey(record.key),
+        description: "Configuration settings returned by the API.",
+        fields: [],
+      };
+      resolved.push(section);
+    }
+    section.fields.push(...fieldSpecsFor(record));
+    covered.add(record.key);
   }
 
-  return resolved;
+  return resolved
+    .map((section) => ({
+      ...section,
+      fields: section.fields.sort(
+        (a, b) =>
+          (a.order ?? 10_000) - (b.order ?? 10_000) ||
+          a.label.localeCompare(b.label),
+      ),
+    }))
+    .filter((section) => section.fields.length > 0);
 }
