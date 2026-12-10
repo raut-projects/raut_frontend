@@ -56,6 +56,18 @@ export async function listTransactions({
   };
 }
 
+export async function getTransactionDetail(
+  transactionId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
+  const data = await apiGet(API_ROUTES.transactionDetail(transactionId), {
+    signal,
+  });
+  const transaction = data?.transaction ?? data;
+
+  return mapTransaction(transaction);
+}
+
 export async function getTransactionSummary({
   signal,
 }: { signal?: AbortSignal } = {}) {

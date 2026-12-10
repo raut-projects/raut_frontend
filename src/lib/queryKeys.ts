@@ -1,11 +1,14 @@
 // Centralised TanStack Query key factory. Keys are hierarchical (entity -> scope
 // -> params) so invalidation can target whole groups or single entries.
 
+import { GetOnboardingUsersParams } from "@/services/onboarding";
+
 export const queryKeys = {
   customers: {
     all: ["customers"],
     lists: () => ["customers", "list"],
     list: (params) => ["customers", "list", params],
+    detail: (customerId: string) => ["customers", "detail", customerId],
     stats: ["customers", "stats"],
   },
   drivers: {
@@ -23,6 +26,7 @@ export const queryKeys = {
     lists: () => ["rides", "list"],
     list: (params) => ["rides", "list", params],
     summary: ["rides", "summary"],
+    detail: (rideId: string) => ["rides", "detail", rideId],
     dispute: (rideId: string) => ["rides", "dispute", rideId],
   },
   liveRides: {
@@ -35,12 +39,14 @@ export const queryKeys = {
     all: ["routes"],
     lists: () => ["routes", "list"],
     list: (params) => ["routes", "list", params],
+    detail: (routeId) => ["routes", "detail", routeId],
     summary: ["routes", "summary"],
   },
   payouts: {
     all: ["payouts"],
     lists: () => ["payouts", "list"],
     list: (params) => ["payouts", "list", params],
+    detail: (payoutId: string) => ["payouts", "detail", payoutId],
     batchReview: ["payouts", "batch-review"],
     batchProcessing: ["payouts", "batch-processing"],
     batchFailures: ["payouts", "batch-failures"],
@@ -48,10 +54,20 @@ export const queryKeys = {
   transactions: {
     all: ["transactions"],
     list: (params) => ["transactions", "list", params],
+    detail: (transactionId: string) => [
+      "transactions",
+      "detail",
+      transactionId,
+    ],
     summary: ["transactions", "summary"],
   },
   dashboard: {
     all: ["dashboard"],
+    stats: ["dashboard", "stats"],
+    alerts: ["dashboard", "alerts"],
+    hourlyRevenue: (date) => ["dashboard", "hourly-revenue", date ?? "today"],
+    health: ["dashboard", "health"],
+    mapRides: ["dashboard", "map-rides"],
     byRange: (range, compare) => [
       "dashboard",
       range.startStr,
@@ -63,6 +79,31 @@ export const queryKeys = {
   },
   notifications: {
     all: ["notifications"],
+  },
+  latra: {
+    all: ["latra"],
+    submissions: (params) => ["latra", "submissions", params],
+    submissionStats: (days) => ["latra", "submissionStats", days],
+    levy: {
+      all: ["latra", "levy"],
+      outstanding: ["latra", "levy", "outstanding"],
+      byPeriod: (params) => ["latra", "levy", "byPeriod", params],
+      quarterlyCurrent: ["latra", "levy", "quarterly", "current"],
+      quarterlyHistory: (params) => [
+        "latra",
+        "levy",
+        "quarterly",
+        "history",
+        params,
+      ],
+      remittances: (params) => ["latra", "levy", "remittances", params],
+      remittanceDetail: (remittanceId) => [
+        "latra",
+        "levy",
+        "remittances",
+        remittanceId,
+      ],
+    },
   },
   config: {
     all: ["config"],
@@ -83,6 +124,7 @@ export const queryKeys = {
     all: ["staff"],
     lists: () => ["staff", "list"],
     list: (params) => ["staff", "list", params],
+    directory: ["staff", "directory"],
     invitations: ["staff", "invitations"],
     invitationLists: () => ["staff", "invitations", "list"],
     invitationList: (params) => ["staff", "invitations", "list", params],
@@ -140,8 +182,11 @@ export const queryKeys = {
     pendingPayments: ["referrals", "payments", "pending"],
     myCode: ["referrals", "my-code"],
   },
-  bando: {
-    all: ["bando"] as const,
-    plans: () => ["bando", "plans"] as const,
+  onboarding: {
+    all: ["onboarding"] as const,
+    stats: () => ["onboarding", "stats"] as const,
+    users: () => ["onboarding", "users"] as const,
+    usersList: (params: GetOnboardingUsersParams) =>
+      ["onboarding", "users", "list", params] as const,
   },
 };

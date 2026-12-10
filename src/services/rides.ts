@@ -4,7 +4,7 @@
 
 import { API_ROUTES } from "../lib/config";
 import { apiGet } from "./api";
-import { mapRide } from "./mappers";
+import { mapRide, mapRideDetail } from "./mappers";
 
 // Every summary card is a single status count, so each one is read from
 // pagination.total_items instead of paging through the whole book of rides.
@@ -65,4 +65,14 @@ export async function getRideSummary({
   ]);
 
   return { total, pending, delivered, cancelled };
+}
+
+export async function getRideDetail(
+  rideId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
+  const data = await apiGet(API_ROUTES.rideDetail(rideId), { signal });
+  const ride = data?.ride ?? data?.item ?? data;
+
+  return mapRideDetail(ride);
 }

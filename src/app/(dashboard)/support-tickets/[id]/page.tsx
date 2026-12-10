@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Bot,
   Check,
-  Clock3,
   Copy,
   FileText,
   History,
@@ -21,7 +20,6 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSession } from "@/hooks/useSession";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSupportAgents, useSupportTicket } from "@/hooks/useSupportTickets";
 import { TicketStatusBadge } from "@/components/statusBadges";
@@ -44,6 +42,7 @@ import {
   formatTicketDateTime,
   formatTicketJoinedDate,
   formatTicketSlaSeconds,
+  resolveSupportTicketMessageAuthor,
   SUPPORT_TICKET_PRIORITIES,
   TICKET_PRIORITY_LABELS,
   ticketAgentName,
@@ -67,27 +66,89 @@ const sectionIconClass =
   "flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-500";
 const cardClass = "rounded-xl border border-slate-200 bg-white p-4";
 
-const getSlaClass = (status: string, priority: SupportTicketPriority) => {
-  if (status === "resolved" || status === "closed") {
-    return "bg-emerald-50 text-emerald-700 ring-emerald-600/20";
+const slaColorClasses = (color?: string) => {
+  const token = (color ?? "").trim().toLowerCase();
+
+  if (["green", "success", "ok", "met", "on_time", "on_track"].includes(token)) {
+    return {
+      pill: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+      dot: "bg-emerald-500",
+    };
   }
 
-  if (priority === "urgent" || priority === "high") {
-    return "bg-amber-50 text-amber-700 ring-amber-600/20";
+  if (
+    ["amber", "yellow", "orange", "warning", "warn", "at_risk"].includes(token)
+  ) {
+    return {
+      pill: "bg-amber-50 text-amber-700 ring-amber-600/20",
+      dot: "bg-amber-500",
+    };
   }
 
-  return "bg-slate-50 text-slate-600 ring-slate-500/20";
+  if (
+    [
+      "red",
+      "rose",
+      "danger",
+      "critical",
+      "breach",
+      "breached",
+      "missed",
+      "overdue",
+    ].includes(token)
+  ) {
+    return {
+      pill: "bg-rose-50 text-rose-700 ring-rose-600/20",
+      dot: "bg-rose-500",
+    };
+  }
+
+  if (["blue", "info", "sky"].includes(token)) {
+    return {
+      pill: "bg-sky-50 text-sky-700 ring-sky-600/20",
+      dot: "bg-sky-500",
+    };
+  }
+
+  return {
+    pill: "bg-slate-50 text-slate-600 ring-slate-500/20",
+    dot: "bg-slate-400",
+  };
 };
 
-function slaLabel(sla?: SupportTicketSla) {
-  if (!sla) return "Not provided";
+const slaStateLabel = (state: string) => {
+  const value = state.trim();
+  if (!value) return "Not provided";
 
+  return value
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+};
+
+function SlaBadge({ label, sla }: { label: string; sla?: SupportTicketSla }) {
+  if (!sla) return null;
+
+  const colors = slaColorClasses(sla.color);
   const remaining =
-    sla.remainingSeconds === undefined
-      ? ""
-      : ` · ${formatTicketSlaSeconds(sla.remainingSeconds)} left`;
+    !sla.completedAt && sla.remainingSeconds !== undefined
+      ? ` · ${formatTicketSlaSeconds(sla.remainingSeconds)} left`
+      : "";
 
-  return `${sla.state}${remaining}`;
+  return (
+    <span
+      className={ cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
+        colors.pill,
+      ) }
+    >
+      <span
+        aria-hidden="true"
+        className={ cn("size-2 rounded-full", colors.dot) }
+      />
+      { label }: { slaStateLabel(sla.state) }
+      { remaining }
+    </span>
+  );
 }
 
 function SupportTicketDetail({ ticketId }: { ticketId: string }) {
@@ -97,7 +158,6 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
   const ticket = ticketQuery.data?.ticket;
   const detail = ticketQuery.data?.detail;
   const agents = agentsQuery.data ?? [];
-  const session = useSession();
   const toast = useToast();
   const { has } = usePermissions();
   const canAssign = has(PERMISSIONS.SUPPORT_TICKETS_ASSIGN);
@@ -348,15 +408,8 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <TicketStatusBadge status={ ticket.status } />
                 <TicketPriorityBadge priority={ ticket.priority } />
-                <span
-                  className={ cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-                    getSlaClass(ticket.status, ticket.priority),
-                  ) }
-                >
-                  <Clock3 className="size-3.5" aria-hidden="true" />
-                  SLA: { slaLabel(detail.sla) }
-                </span>
+                <SlaBadge label="Response SLA" sla={ ticket.responseSla } />
+                <SlaBadge label="Resolution SLA" sla={ ticket.resolutionSla } />
               </div>
             </div>
 
@@ -559,12 +612,12 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
                       ) }
                     </dd>
                   </div>
-                  <div>
+                  {/* <div>
                     <dt className={ labelClass }>Account</dt>
                     <dd className={ valueClass }>
                       { detail.user.accountId ?? ticket.requesterId }
                     </dd>
-                  </div>
+                  </div> */}
                   <div>
                     <dt className={ labelClass }>Joined</dt>
                     <dd className={ valueClass }>
@@ -641,12 +694,12 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
                   <dt className={ labelClass }>Assigned to</dt>
                   <dd className={ valueClass }>{ assigneeName }</dd>
                 </div>
-                <div>
+                {/* <div>
                   <dt className={ labelClass }>Requester ID</dt>
                   <dd className="break-all font-mono text-xs text-slate-600">
                     { ticket.requesterId || "—" }
                   </dd>
-                </div>
+                </div> */}
               </dl>
             </section>
 
@@ -674,23 +727,14 @@ function SupportTicketDetail({ ticketId }: { ticketId: string }) {
               ) : (
                 <div className="mt-3 space-y-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                   { detail.messages.map((message) => {
-                    const isRequesterMessage =
-                      message.senderId === ticket.requesterId ||
-                      message.role === "Rider" ||
-                      message.role === "Driver" ||
-                      message.role === "Other";
-                    const isOutgoing =
-                      !isRequesterMessage &&
-                      (message.role === "Agent" ||
-                        Boolean(message.internal) ||
-                        (session?.id != null && message.senderId === session.id));
+                    const isOutgoing = message.role === "Agent";
                     const isBot =
                       message.role === "Bot" || message.role === "System";
-                    const authorLabel = isOutgoing
-                      ? message.author === "Agent"
-                        ? (session?.name ?? "Support")
-                        : message.author
-                      : (detail.user.name || message.author);
+                    const authorLabel = resolveSupportTicketMessageAuthor(message, {
+                      requesterId: ticket.requesterId,
+                      requesterName: detail.user.name,
+                      agents,
+                    });
 
                     return (
                       <article

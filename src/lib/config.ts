@@ -41,6 +41,16 @@ export const LIVE_RIDES_WS_URL = (() => {
   return API_BASE_URL.replace(/^http/, "ws");
 })();
 
+export const DASHBOARD_WS_URL = (() => {
+  const raw = (process.env.NEXT_PUBLIC_DASHBOARD_WS_URL ?? "").trim();
+  if (raw) return raw;
+  if (!API_BASE_URL) return "";
+  return `${API_BASE_URL.replace(/^http/, "ws").replace(/\/+$/, "")}/ws/admin/dashboard`;
+})();
+
+export const DASHBOARD_USE_MOCK_DATA =
+  process.env.NEXT_PUBLIC_USE_MOCK_DASHBOARD !== "false";
+
 /**
  * Base URL for referral sign-up links, defaulting to https://raut.app/signup
  * when unset. Trailing slashes are stripped.
@@ -81,10 +91,32 @@ export const API_ROUTES = {
   notifications: "/notifications/",
   promote: "/admin/promote",
   users: "/admin/users",
+  userDetail: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
   drivers: "/admin/drivers",
   driverDetail: (driverId: string) =>
     `/admin/drivers/${encodeURIComponent(driverId)}`,
+  latraSubmitVehicle: (vehicleId) =>
+    `/latra/submit/vehicle/${encodeURIComponent(vehicleId)}`,
+  latraSubmitDriver: (driverId) =>
+    `/latra/submit/driver/${encodeURIComponent(driverId)}`,
+  latraSubmitTrip: (rideId) =>
+    `/latra/submit/trip/${encodeURIComponent(rideId)}`,
+  latraSubmissions: "/latra/submissions",
+  latraSubmissionStats: "/latra/submissions/stats",
+  latraLevyOutstanding: "/latra/levy/outstanding",
+  latraLevyByPeriod: "/latra/levy/by-period",
+  latraLevyQuarterlyCurrent: "/latra/levy/quarterly/current",
+  latraLevyQuarterlyHistory: "/latra/levy/quarterly/history",
+  latraLevyRemittance: "/latra/levy/remittance",
+  latraLevyRemittances: "/latra/levy/remittances",
+  latraLevyRemittanceDetail: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}`,
+  latraLevyRemittancePay: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/pay`,
+  latraLevyRemittanceVerify: (remittanceId) =>
+    `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/verify`,
   rides: "/admin/rides",
+  rideDetail: (rideId: string) => `/admin/rides/${encodeURIComponent(rideId)}`,
 
   // live ride APIs
   liveRides: "/admin/rides/live",
@@ -113,14 +145,24 @@ export const API_ROUTES = {
   rideRefund: (rideId: string) =>
     `/admin/rides/${encodeURIComponent(rideId)}/refund`,
   routes: "/admin/routes",
+  routeDetail: (routeId: string) =>
+    `/admin/route/${encodeURIComponent(routeId)}`,
   documents: "/admin/documents",
   transactions: "/admin/transactions",
+  transactionDetail: (transactionId: string) =>
+    `/admin/transactions/${encodeURIComponent(transactionId)}`,
   payouts: "/admin/payouts",
+  payoutDetail: (payoutId: string) =>
+    `/admin/payouts/${encodeURIComponent(payoutId)}`,
   analyticsOverview: "/admin/analytics/overview",
   analyticsRevenue: "/admin/analytics/revenue",
   analyticsDrivers: "/admin/analytics/drivers",
   analyticsRides: "/admin/analytics/rides",
   analyticsPeakHours: "/admin/analytics/peak-hours",
+  dashboardStats: "/admin/dashboard/stats",
+  dashboardAlerts: "/admin/dashboard/alerts",
+  analyticsRevenueHourly: "/admin/analytics/revenue/hourly",
+  healthServices: "/admin/health/services",
 
   // System configuration endpoints (flat config registry).
   configs: "/admin/configs",
@@ -179,10 +221,9 @@ export const API_ROUTES = {
   myReferralCode: "/referrals/my-code",
   processReferral: "/referrals/process",
 
-  // bando
-  bando: "/bando/admin/plans",
-  bandoPlan: (planId: string) =>
-    `/bando/admin/plans/${encodeURIComponent(planId)}`,
+  // onboarding statistics
+  onboardingStats: "/admin/analytics/onboarding/stats",
+  onboardingUsers: "/admin/analytics/onboarding/users",
 };
 
 /**
@@ -203,5 +244,3 @@ export const REFRESH_TOKEN_FIELD = "refresh_token";
 
 /** Default API request timeout in milliseconds (15 seconds). */
 export const REQUEST_TIMEOUT_MS = 15000;
-
-

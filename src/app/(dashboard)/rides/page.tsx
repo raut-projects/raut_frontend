@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
 import {
   QueryError,
   RefreshIndicator,
   TableSkeleton,
 } from "@/components/queryStates";
-import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,12 +24,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { Can } from "@/components/Can";
 import { ReasonDialog } from "@/components/reasonDialog";
-import ViewRidePanel from "@/components/viewRidePanel";
+
 import { useRideSummary, useRides } from "@/hooks/useRides";
 import { useDrivers } from "@/hooks/useDrivers";
-import { useCancelRide } from "@/hooks/useAdminActions";
+import { useCancelRide, useSubmitTripToLatra, useSubmitTripsToLatra } from "@/hooks/useAdminActions";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -63,15 +64,17 @@ const controlClass =
   "rounded-lg border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100";
 
 function Rides() {
+  const searchParams = useSearchParams();
+  const disputeTab = searchParams.get("tab") === "disputes";
   const [status, setStatus] = usePageViewField("rides", "status");
   const [driverId, setDriverId] = usePageViewField("rides", "driverId");
   const [from, setFrom] = usePageViewField("rides", "from");
   const [to, setTo] = usePageViewField("rides", "to");
   const [page, setPage] = usePageViewField("rides", "page");
-  const [viewTarget, setViewTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
-  const [onlyDisputed, setOnlyDisputed] = useState(false);
+  const [onlyDisputed, setOnlyDisputed] = useState(() => disputeTab);
+  const [selectedRideIds, setSelectedRideIds] = useState<Set<string>>(new Set());
 
   const params = {
     status,
@@ -101,11 +104,56 @@ function Rides() {
   const drivers = driverData?.items ?? [];
 
   const cancelRide = useCancelRide();
+  const submitTripToLatra = useSubmitTripToLatra();
+  const submitTripsToLatra = useSubmitTripsToLatra();
   const router = useRouter();
 
   const rides = data?.items ?? [];
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const eligibleRides = useMemo(
+    () => rides.filter((ride) => !ride.latraSubmitter),
+    [rides],
+  );
+  const selectedEligibleCount = eligibleRides.filter((ride) =>
+    selectedRideIds.has(String(ride.rideId)),
+  ).length;
+  const allEligibleSelected =
+    eligibleRides.length > 0 &&
+    selectedEligibleCount === eligibleRides.length;
+
+  const toggleRideSelection = (rideId: string | number) => {
+    const key = String(rideId);
+    setSelectedRideIds((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleAllEligibleRides = () => {
+    setSelectedRideIds((current) => {
+      const eligibleKeys = eligibleRides.map((ride) => String(ride.rideId));
+      const allSelected = eligibleKeys.every((key) => current.has(key));
+      return allSelected ? new Set() : new Set(eligibleKeys);
+    });
+  };
+
+  const submitSelectedRides = async () => {
+    const selectedRides = rides.filter((ride) =>
+      selectedRideIds.has(String(ride.rideId)),
+    );
+    const rideIds = selectedRides
+      .filter((ride) => !ride.latraSubmitter)
+      .map((ride) => ride.rideId);
+
+    if (rideIds.length === 0) return;
+
+    await submitTripsToLatra.mutateAsync({ rideIds });
+    setSelectedRideIds(new Set());
+  };
 
   useClampPage(page, totalPages, setPage);
 
@@ -263,10 +311,46 @@ function Rides() {
             updatedAt={ dataUpdatedAt }
             onRefresh={ refetch }
           />
+          { selectedRideIds.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <span className="text-xs font-semibold text-slate-600">
+                { selectedRideIds.size } selected
+              </span>
+              <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
+                <button
+                  type="button"
+                  onClick={ submitSelectedRides }
+                  disabled={
+                    selectedEligibleCount === 0 || submitTripsToLatra.isPending
+                  }
+                  className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  { submitTripsToLatra.isPending
+                    ? "Submitting..."
+                    : `Submit to LATRA` }
+                </button>
+              </Can>
+              <button
+                type="button"
+                onClick={ () => setSelectedRideIds(new Set()) }
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                Clear
+              </button>
+            </div>
+          ) }
         </div>
         <Table className="min-w-full">
           <TableHeader className="bg-slate-50 [&_tr]:border-slate-200">
             <TableRow className="hover:bg-transparent">
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={ allEligibleSelected }
+                  onCheckedChange={ toggleAllEligibleRides }
+                  aria-label="Select all eligible rides"
+                  disabled={ eligibleRides.length === 0 }
+                />
+              </TableHead>
               <TableHead>Customer</TableHead>
               <TableHead className="hidden lg:table-cell">Driver</TableHead>
               <TableHead className="hidden xl:table-cell">Route</TableHead>
@@ -280,7 +364,7 @@ function Rides() {
           { isPending && (
             <TableSkeleton
               rows={ PAGE_SIZE }
-              cols={ 8 }
+              cols={ 9 }
               mobileCols={ 4 }
               lgCols={ 6 }
             />
@@ -289,7 +373,7 @@ function Rides() {
           { isError && (
             <TableBody>
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={ 8 } className="p-0">
+                <TableCell colSpan={ 9 } className="p-0">
                   <QueryError error={ error } onRetry={ refetch } />
                 </TableCell>
               </TableRow>
@@ -301,17 +385,25 @@ function Rides() {
               { rides.map((ride) => (
                 <TableRow
                   key={ ride.id }
-                  onClick={ () => setViewTarget(ride) }
+                  onClick={ () => router.push(`/rides/${ride.rideId}`) }
                   onKeyDown={ (event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setViewTarget(ride);
+                      router.push(`/rides/${ride.rideId}`);
                     }
                   } }
                   tabIndex={ 0 }
                   className="cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-600"
                 >
+                  <TableCell onClick={ (event) => event.stopPropagation() }>
+                    <Checkbox
+                      checked={ selectedRideIds.has(String(ride.rideId)) }
+                      onCheckedChange={ () => toggleRideSelection(ride.rideId) }
+                      disabled={ ride.latraSubmitter }
+                      aria-label={ `Select ${ride.id}` }
+                    />
+                  </TableCell>
                   <TableCell>
                     <span className="block max-w-20 truncate font-medium text-slate-900 sm:max-w-none">
                       { ride.customer }
@@ -342,7 +434,7 @@ function Rides() {
                         <span className="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-brand-50 text-brand-700 border border-brand-200">
                           Disputed
                         </span>
-                      )}
+                      ) }
                     </span>
                   </TableCell>
                   <TableCell className="hidden xl:table-cell">
@@ -372,7 +464,7 @@ function Rides() {
                         className="w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-elevated ring-0"
                       >
                         <DropdownMenuItem
-                          onSelect={ () => setViewTarget(ride) }
+                          onSelect={ () => router.push(`/rides/${ride.rideId}`) }
                           className="px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:bg-slate-50 focus:text-slate-700"
                         >
                           View
@@ -391,7 +483,7 @@ function Rides() {
                               Cancel ride
                             </DropdownMenuItem>
                           </Can>
-                        )}
+                        ) }
                         { ride.hasDispute && (
                           <>
                             <DropdownMenuSeparator className="bg-slate-100" />
@@ -404,7 +496,29 @@ function Rides() {
                               Resolve dispute
                             </DropdownMenuItem>
                           </>
-                        )}
+                        ) }
+                        { !ride.latraSubmitter && (
+                          <Can permission={ PERMISSIONS.COMPLIANCE_TRIPS_SUBMIT }>
+                            <DropdownMenuSeparator className="bg-slate-100" />
+                            <DropdownMenuItem
+                              onSelect={ () => {
+                                submitTripToLatra.mutate({ rideId: ride.rideId });
+                              } }
+                              disabled={
+                                submitTripToLatra.isPending &&
+                                String(submitTripToLatra.variables?.rideId) ===
+                                String(ride.rideId)
+                              }
+                              className="px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:bg-slate-50 focus:text-slate-700"
+                            >
+                              { submitTripToLatra.isPending &&
+                                String(submitTripToLatra.variables?.rideId) ===
+                                String(ride.rideId)
+                                ? "Submitting..."
+                                : "Submit to LATRA" }
+                            </DropdownMenuItem>
+                          </Can>
+                        ) }
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -413,7 +527,7 @@ function Rides() {
               { rides.length === 0 && (
                 <TableRow className="hover:bg-transparent">
                   <TableCell
-                    colSpan={ 8 }
+                    colSpan={ 9 }
                     className="py-10 text-center text-slate-500"
                   >
                     No rides match these filters.
@@ -425,7 +539,7 @@ function Rides() {
         </Table>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3.5 sm:px-5">
           <p className="text-xs text-slate-500">
-             Showing{ " " }
+            Showing{ " " }
             <span className="font-semibold text-slate-700">{ rides.length }</span>{ " " }
             of <span className="font-semibold text-slate-700">{ total }</span>
             { totalPages > 1 && (
@@ -461,12 +575,6 @@ function Rides() {
           </div>
         </div>
       </div>
-
-      <ViewRidePanel
-        open={ Boolean(viewTarget) }
-        onClose={ () => setViewTarget(null) }
-        ride={ viewTarget }
-      />
 
       <ReasonDialog
         open={ Boolean(cancelTarget) }
@@ -504,4 +612,14 @@ function Rides() {
   );
 }
 
-export default Rides;
+function RidesPage() {
+  return (
+    <Suspense
+      fallback={ <div className="p-6 text-sm text-slate-500">Loading rides…</div> }
+    >
+      <Rides />
+    </Suspense>
+  );
+}
+
+export default RidesPage;

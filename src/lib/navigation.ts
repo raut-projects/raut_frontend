@@ -20,7 +20,10 @@ export type NavIconName =
   | "promotions"
   | "referrals"
   | "support"
-  | "analytics";
+  | "analytics"
+  | "submissions"
+  | "levies"
+  | "onboarding";
 
 export type NavItem = {
   title: string;
@@ -108,7 +111,7 @@ export const ROUTE_RULES: {
     permission: PERMISSIONS.AUDIT_READ,
   },
   {
-    matches: isExactly("/settings/system-health"),
+    matches: startsWith("/settings/system-health"),
     permission: PERMISSIONS.ANALYTICS_READ,
   },
   {
@@ -116,9 +119,17 @@ export const ROUTE_RULES: {
     permission: PERMISSIONS.PLATFORM_CONFIG_READ,
   },
   {
+    matches: startsWith("/latra"),
+    permission: PERMISSIONS.COMPLIANCE_READ,
+  },
+  {
     matches: startsWith("/customer-issues"),
     permission: PERMISSIONS.SUPPORT_TICKETS_READ,
   },
+  // {
+  //   matches: startsWith("/onboarding"),
+  //   permission: PERMISSIONS.ONBOARDING_READ,
+  // },
 ];
 
 export const LANDING_ROUTES: { permission: PermissionCode; path: string }[] = [
@@ -133,6 +144,7 @@ export const LANDING_ROUTES: { permission: PermissionCode; path: string }[] = [
     path: "/marketing/promotions",
   },
   { permission: PERMISSIONS.AUDIT_READ, path: "/settings/audit-logs" },
+  { permission: PERMISSIONS.COMPLIANCE_READ, path: "/latra/submissions" },
 ];
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -239,10 +251,32 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: "Analytics",
-        url: "/",
+        url: "/analytics",
         icon: "analytics",
-        activeOn: "/analytics",
         permission: PERMISSIONS.ANALYTICS_READ,
+      },
+      {
+        title: "Onboarding",
+        url: "/onboardingStats",
+        icon: "onboarding",
+        // permission: PERMISSIONS.ONBOARDING_READ,
+      }
+    ],
+  },
+  {
+    label: "LATRA",
+    items: [
+      {
+        title: "Submissions",
+        url: "/latra/submissions",
+        icon: "submissions",
+        permission: PERMISSIONS.COMPLIANCE_READ,
+      },
+      {
+        title: "Levies",
+        url: "/latra/levies",
+        icon: "levies",
+        permission: PERMISSIONS.COMPLIANCE_READ,
       },
     ],
   },

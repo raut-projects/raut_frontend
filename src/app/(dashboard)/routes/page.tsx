@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { EllipsisVertical } from "lucide-react";
 import {
   QueryError,
@@ -29,7 +30,11 @@ import ViewRoutePanel from "@/components/viewRoutePanel";
 import { useCancelRoute } from "@/hooks/useAdminActions";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useDrivers } from "@/hooks/useDrivers";
-import { useRouteSummary, useRoutes } from "@/hooks/useRoutes";
+import {
+  useRouteDetail,
+  useRouteSummary,
+  useRoutes,
+} from "@/hooks/useRoutes";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -62,6 +67,10 @@ const inputClass =
   "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100";
 
 function RoutesPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get("selected")?.trim() ?? "";
+
   const [status, setStatus] = usePageViewField("routes", "status");
   const [driverId, setDriverId] = usePageViewField("routes", "driverId");
   const [origin, setOrigin] = usePageViewField("routes", "origin");
@@ -72,7 +81,6 @@ function RoutesPage() {
   const [from, setFrom] = usePageViewField("routes", "from");
   const [to, setTo] = usePageViewField("routes", "to");
   const [page, setPage] = usePageViewField("routes", "page");
-  const [viewTarget, setViewTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelRides, setCancelRides] = useState(true);
@@ -104,11 +112,25 @@ function RoutesPage() {
 
   const { data: summary, isPending: summaryPending } = useRouteSummary();
   const { data: driverData } = useDrivers({ page: 1, limit: 100 });
+  const routeDetailQuery = useRouteDetail(selectedId || null);
 
   const drivers = driverData?.items ?? [];
   const cancelRoute = useCancelRoute();
 
   const routes = data?.items ?? [];
+  const listRoute =
+    routes.find((route) => String(route.routeId) === selectedId) ?? null;
+  const detailRoute =
+    routeDetailQuery.data &&
+    String(routeDetailQuery.data.routeId) === selectedId
+      ? routeDetailQuery.data
+      : null;
+  const panelRoute = detailRoute ?? listRoute;
+  const routePanelOpen = Boolean(selectedId);
+  const routePanelLoading =
+    routePanelOpen && !panelRoute && routeDetailQuery.isPending;
+  const routePanelError =
+    routePanelOpen && !panelRoute && routeDetailQuery.isError;
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -171,6 +193,21 @@ function RoutesPage() {
   const onToChange = (next) => {
     setTo(next);
     resetPage();
+  };
+
+  const openRoute = (route) => {
+    if (!route?.routeId) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.set("selected", String(route.routeId));
+    router.replace(`/routes?${nextParams.toString()}`, { scroll: false });
+  };
+
+  const closeRoutePanel = () => {
+    if (!searchParams.has("selected")) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("selected");
+    const query = nextParams.toString();
+    router.replace(query ? `/routes?${query}` : "/routes", { scroll: false });
   };
 
   const openCancelDialog = (route) => {
@@ -334,12 +371,12 @@ function RoutesPage() {
               { routes.map((route) => (
                 <TableRow
                   key={ route.routeId }
-                  onClick={ () => setViewTarget(route) }
+                  onClick={ () => openRoute(route) }
                   onKeyDown={ (event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setViewTarget(route);
+                      openRoute(route);
                     }
                   } }
                   tabIndex={ 0 }
@@ -416,7 +453,7 @@ function RoutesPage() {
                         className="w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-elevated ring-0"
                       >
                         <DropdownMenuItem
-                          onSelect={ () => setViewTarget(route) }
+                          onSelect={ () => openRoute(route) }
                           className="px-2.5 py-1.5 text-xs font-medium text-slate-600 focus:bg-slate-50 focus:text-slate-700"
                         >
                           View
@@ -493,9 +530,11 @@ function RoutesPage() {
       </div>
 
       <ViewRoutePanel
-        open={ Boolean(viewTarget) }
-        onClose={ () => setViewTarget(null) }
-        route={ viewTarget }
+        open={ routePanelOpen }
+        onClose={ closeRoutePanel }
+        route={ panelRoute }
+        isLoading={ routePanelLoading }
+        error={ routePanelError ? routeDetailQuery.error : null }
       />
 
       <ReasonDialog
@@ -522,7 +561,13 @@ function RoutesPage() {
             cancelRides,
           } as never);
 
-          if (viewTarget?.routeId === cancelTarget.routeId) setViewTarget(null);
+          if (
+            selectedId &&
+            cancelTarget &&
+            String(cancelTarget.routeId) === selectedId
+          ) {
+            closeRoutePanel();
+          }
           setCancelTarget(null);
         } }
       >
@@ -548,4 +593,16 @@ function RoutesPage() {
   );
 }
 
-export default RoutesPage;
+function RoutesPageWithSuspense() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-sm text-slate-500">Loading routes.</div>
+      }
+    >
+      <RoutesPage />
+    </Suspense>
+  );
+}
+
+export default RoutesPageWithSuspense;
