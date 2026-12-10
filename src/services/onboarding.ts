@@ -295,15 +295,19 @@ export interface GetOnboardingUsersParams {
 }
 
 //Get onboarding stats for the driver and rider onboarding stats
-export async function getOnboardingStats(): Promise<OnboardingStatsResponse> {
-  return apiGet(API_ROUTES.onboardingStats);
+export async function getOnboardingStats(
+  options: { signal?: AbortSignal } = {},
+): Promise<OnboardingStatsResponse> {
+  return apiGet(API_ROUTES.onboardingStats, { signal: options.signal });
 }
 
 // get onboarding users
 export async function getOnboardingUsers(
   params: GetOnboardingUsersParams,
+  options: { signal?: AbortSignal } = {},
 ): Promise<OnboardingUsersResponse> {
   return apiGet(API_ROUTES.onboardingUsers, {
     params: params as unknown as Record<string, unknown>,
+    signal: options.signal,
   });
 }

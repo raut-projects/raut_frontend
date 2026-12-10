@@ -184,9 +184,9 @@ export const queryKeys = {
   },
   onboarding: {
     all: ["onboarding"] as const,
-    stats: () => ["...onboarding.all", "stats"] as const,
-    users: () => ["...onboarding.all", "users"] as const,
+    stats: () => ["onboarding", "stats"] as const,
+    users: () => ["onboarding", "users"] as const,
     usersList: (params: GetOnboardingUsersParams) =>
-      ["...onboarding.users", "list", params] as const,
+      ["onboarding", "users", "list", params] as const,
   },
 };
