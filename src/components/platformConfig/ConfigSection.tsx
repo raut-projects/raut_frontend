@@ -16,6 +16,11 @@ import type {
   ConfigFieldUnit,
   ConfigSectionSpec,
 } from "@/lib/configRegistry";
+import {
+  fieldRecordKey,
+  humanizeKey,
+  specsByRecordKey,
+} from "@/lib/configRegistry";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { ConfigRecord, FieldErrors } from "@/types/platformConfig";
 
@@ -135,12 +140,14 @@ function SwitchControl({
   locked,
   onChange,
   onShowHistory,
+  showHistory = true,
 }: {
   spec: ConfigFieldSpec;
   draft: ConfigDraft;
   locked: boolean;
   onChange: (key: string, value: boolean) => void;
   onShowHistory: (key: string) => void;
+  showHistory?: boolean;
 }) {
   const enabled = Boolean(draft[spec.key]);
 
@@ -149,10 +156,12 @@ function SwitchControl({
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="text-sm font-semibold text-slate-800">{ spec.label }</p>
-          <HistoryButton
-            label={ spec.label }
-            onClick={ () => onShowHistory(spec.key) }
-          />
+          { showHistory ? (
+            <HistoryButton
+              label={ spec.label }
+              onClick={ () => onShowHistory(fieldRecordKey(spec.key)) }
+            />
+          ) : null }
         </div>
         { spec.hint && (
           <p className="mt-0.5 text-xs text-slate-500">{ spec.hint }</p>
@@ -195,38 +204,96 @@ export function ConfigSection({
   const { has } = usePermissions();
   const canManage = has(PERMISSIONS.PLATFORM_CONFIG_MANAGE);
   const recordByKey = new Map(records.map((record) => [record.key, record]));
+  const groups = Array.from(specsByRecordKey(section.fields).entries());
 
   return (
     <ConfigCard title={ section.title } description={ section.description }>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        { section.fields.map((spec) => {
-          if (!recordByKey.has(spec.key)) return null;
-          const locked = Boolean(spec.readOnly) || !canManage;
+        { groups.flatMap(([recordKey, specs]) => {
+          const record = recordByKey.get(recordKey);
+          if (!record) return [];
+          const enabledSpec = specs.find(
+            (spec) => spec.valueKey === "enabled" && spec.type === "switch",
+          );
+          const enabled =
+            !enabledSpec || specs.length === 1
+              ? true
+              : Boolean(draft[enabledSpec.key]);
+          const grouped = Boolean(enabledSpec && specs.length > 1);
 
-          if (spec.type === "switch") {
+          if (grouped && enabledSpec) {
+            const children = specs.filter((spec) => spec.key !== enabledSpec.key);
+            return [
+              <div
+                key={ recordKey }
+                className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/40 p-4 sm:col-span-2 lg:col-span-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      { humanizeKey(recordKey) }
+                    </p>
+                    { record.description ? (
+                      <p className="mt-0.5 text-xs text-slate-500">{ record.description }</p>
+                    ) : null }
+                  </div>
+                  <HistoryButton
+                    label={ humanizeKey(recordKey) }
+                    onClick={ () => onShowHistory(recordKey) }
+                  />
+                </div>
+                <SwitchControl
+                  spec={ enabledSpec }
+                  draft={ draft }
+                  locked={ Boolean(enabledSpec.readOnly) || !canManage }
+                  onChange={ onChange }
+                  onShowHistory={ onShowHistory }
+                  showHistory={ false }
+                />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  { children.map((spec) => (
+                    <FieldControl
+                      key={ spec.key }
+                      spec={ spec }
+                      draft={ draft }
+                      error={ errors[spec.key] }
+                      locked={ Boolean(spec.readOnly) || !canManage || !enabled }
+                      onChange={ onChange }
+                      onShowHistory={ onShowHistory }
+                    />
+                  )) }
+                </div>
+              </div>,
+            ];
+          }
+
+          return specs.map((spec) => {
+            const locked = Boolean(spec.readOnly) || !canManage;
+            if (spec.type === "switch") {
+              return (
+                <SwitchControl
+                  key={ spec.key }
+                  spec={ spec }
+                  draft={ draft }
+                  locked={ locked }
+                  onChange={ onChange }
+                  onShowHistory={ onShowHistory }
+                />
+              );
+            }
+
             return (
-              <SwitchControl
+              <FieldControl
                 key={ spec.key }
                 spec={ spec }
                 draft={ draft }
+                error={ errors[spec.key] }
                 locked={ locked }
                 onChange={ onChange }
                 onShowHistory={ onShowHistory }
               />
             );
-          }
-
-          return (
-            <FieldControl
-              key={ spec.key }
-              spec={ spec }
-              draft={ draft }
-              error={ errors[spec.key] }
-              locked={ locked }
-              onChange={ onChange }
-              onShowHistory={ onShowHistory }
-            />
-          );
+          });
         }) }
       </div>
     </ConfigCard>
