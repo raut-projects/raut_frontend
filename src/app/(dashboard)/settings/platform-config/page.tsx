@@ -31,16 +31,16 @@ export default function PlatformConfigPage() {
   const query = useConfigs();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-8">
       <header>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-600">
+        <div className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-brand-600">
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           Settings
         </div>
-        <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+        <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
           Platform configuration
         </h2>
-        <p className="mt-1 max-w-3xl text-sm text-slate-500">
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
           Manage pricing, feature availability and operational limits. Each tab
           saves independently; use the history icon next to a setting to review
           its versions.
@@ -69,7 +69,7 @@ export default function PlatformConfigPage() {
                   <TabsTrigger
                     key={ tab.value }
                     value={ tab.value }
-                    className="h-9 gap-2 px-3 text-slate-600 data-[state=active]:text-slate-900"
+                    className="h-10 gap-2 px-4 text-sm text-slate-600 data-[state=active]:text-slate-900"
                   >
                     <Icon className="size-4" aria-hidden="true" />
                     { tab.label }

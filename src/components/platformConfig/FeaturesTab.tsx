@@ -60,7 +60,7 @@ export function FeaturesTab({ configs }: { configs: ConfigRecord[] }) {
           <p className="text-sm font-medium text-slate-700">
             Nothing to configure yet
           </p>
-          <p className="max-w-sm text-xs text-slate-500">
+          <p className="max-w-sm text-sm leading-6 text-slate-500">
             Feature flags will appear here once they are available in the config
             registry.
           </p>
@@ -80,7 +80,7 @@ export function FeaturesTab({ configs }: { configs: ConfigRecord[] }) {
   const sections = sectionsForRecords([FEATURE_SECTION], records);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       { sections.map((section) => (
         <ConfigSection
           key={ section.id }

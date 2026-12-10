@@ -52,9 +52,9 @@ function HistoryButton({
       onClick={ onClick }
       aria-label={ `View history for ${label}` }
       title="View change history"
-      className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
-      <History className="size-3.5" aria-hidden="true" />
+      <History className="size-4" aria-hidden="true" />
     </button>
   );
 }
@@ -116,7 +116,7 @@ function FieldControl({
           aria-invalid={ error ? true : undefined }
           disabled={ locked }
           onChange={ (event) => onChange(spec.key, event.target.value) }
-          className="min-h-28 border-slate-200 bg-white font-mono text-xs disabled:text-slate-500"
+          className="min-h-32 border-slate-200 bg-white font-mono text-sm disabled:text-slate-500"
         />
       ) : (
         <Input
@@ -156,10 +156,10 @@ function SwitchControl({
   const enabled = Boolean(draft[spec.key]);
 
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-3 sm:col-span-2 lg:col-span-3">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-4 sm:col-span-2 lg:col-span-3">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <p className="text-sm font-semibold text-slate-800">{ spec.label }</p>
+          <p className="text-base font-semibold text-slate-800">{ spec.label }</p>
           { showHistory ? (
             <HistoryButton
               label={ spec.label }
@@ -168,13 +168,13 @@ function SwitchControl({
           ) : null }
         </div>
         { spec.hint && (
-          <p className="mt-0.5 text-xs text-slate-500">{ spec.hint }</p>
+          <p className="mt-1 text-sm leading-5 text-slate-500">{ spec.hint }</p>
         ) }
         <p
           className={
             enabled
-              ? "mt-1 text-xs font-semibold text-emerald-600"
-              : "mt-1 text-xs font-semibold text-slate-400"
+              ? "mt-2 text-sm font-semibold text-emerald-600"
+              : "mt-2 text-sm font-semibold text-slate-400"
           }
         >
           Currently: { enabled ? "ENABLED" : "DISABLED" }
@@ -212,7 +212,7 @@ export function ConfigSection({
 
   return (
     <ConfigCard title={ section.title } description={ section.description }>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         { groups.flatMap(([recordKey, specs]) => {
           const record = recordByKey.get(recordKey);
           if (!record) return [];
@@ -234,15 +234,15 @@ export function ConfigSection({
             return [
               <div
                 key={ recordKey }
-                className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/40 p-4 sm:col-span-2 lg:col-span-3"
+                className="space-y-5 rounded-lg border border-slate-200 bg-slate-50/40 p-5 sm:p-6 sm:col-span-2 lg:col-span-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">
+                    <p className="text-base font-semibold text-slate-800">
                       { groupLabel }
                     </p>
                     { record.description ? (
-                      <p className="mt-0.5 text-xs text-slate-500">{ record.description }</p>
+                      <p className="mt-1 text-sm leading-5 text-slate-500">{ record.description }</p>
                     ) : null }
                   </div>
                   <HistoryButton
@@ -260,7 +260,7 @@ export function ConfigSection({
                     showHistory={ false }
                   />
                 ) : null }
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                   { children.map((spec) => (
                     <FieldControl
                       key={ spec.key }
