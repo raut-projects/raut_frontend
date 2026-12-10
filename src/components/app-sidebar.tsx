@@ -5,20 +5,24 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  ClipboardList,
   CarFront,
   ChevronRight,
   CreditCard,
   Gift,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
   MapPin,
   Megaphone,
+  Package,
   Route,
   Settings,
   Ticket,
   Users,
   Wallet,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,10 +67,14 @@ const navIcons: Record<NavIconName, LucideIcon> = {
   routes: Route,
   payouts: Wallet,
   transactions: CreditCard,
+  bando: Package,
   promotions: Megaphone,
   referrals: Gift,
   support: Ticket,
   analytics: BarChart3,
+  submissions: Send,
+  levies: Landmark,
+  onboarding: ClipboardList,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

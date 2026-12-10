@@ -80,7 +80,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
           <p className="text-sm font-medium text-slate-700">
             Nothing to configure yet
           </p>
-          <p className="max-w-sm text-xs text-slate-500">
+          <p className="max-w-sm text-sm leading-6 text-slate-500">
             Operational and LATRA compliance settings will appear here once
             they are available in the config registry.
           </p>
@@ -98,7 +98,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Tabs
         value={ activeTab }
         onValueChange={ (value) => {
@@ -110,14 +110,14 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
           <TabsList className="h-auto bg-slate-100 p-1">
             <TabsTrigger
               value="operations"
-              className="h-9 gap-2 px-3 text-slate-600 data-[state=active]:text-slate-900"
+              className="h-10 gap-2 px-4 text-sm text-slate-600 data-[state=active]:text-slate-900"
             >
               <Settings2 className="size-4" aria-hidden="true" />
               Operations
             </TabsTrigger>
             <TabsTrigger
               value="latra"
-              className="h-9 gap-2 px-3 text-slate-600 data-[state=active]:text-slate-900"
+              className="h-10 gap-2 px-4 text-sm text-slate-600 data-[state=active]:text-slate-900"
             >
               <ShieldCheck className="size-4" aria-hidden="true" />
               LATRA compliance
@@ -126,7 +126,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
         </div>
 
         <TabsContent value="operations">
-          <div className="space-y-5">
+          <div className="space-y-6">
             { operationsSections.length ? (
               operationsSections.map((section) => (
                 <ConfigSection
@@ -153,7 +153,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
                   <p className="text-sm font-medium text-slate-700">
                     Nothing to configure yet
                   </p>
-                  <p className="max-w-sm text-xs text-slate-500">
+                  <p className="max-w-sm text-sm leading-6 text-slate-500">
                     Operational limits will appear here once they are available
                     in the config registry.
                   </p>
@@ -199,7 +199,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
         </TabsContent>
 
         <TabsContent value="latra">
-          <div className="space-y-5">
+          <div className="space-y-6">
             { latraSections.length ? (
               latraSections.map((section) => (
                 <ConfigSection
@@ -226,7 +226,7 @@ export function OperationsTab({ configs }: { configs: ConfigRecord[] }) {
                   <p className="text-sm font-medium text-slate-700">
                     Nothing to configure yet
                   </p>
-                  <p className="max-w-sm text-xs text-slate-500">
+                  <p className="max-w-sm text-sm leading-6 text-slate-500">
                     LATRA compliance settings will appear here once they are
                     available in the config registry.
                   </p>

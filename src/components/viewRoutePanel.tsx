@@ -27,7 +27,7 @@ const formatCoordinates = (lat, lng) =>
     ? `${lat.toFixed(4)}, ${lng.toFixed(4)}`
     : "-";
 
-function ViewRoutePanel({ open, onClose, route }) {
+function ViewRoutePanel({ open, onClose, route, isLoading, error }) {
   if (!route) {
     return (
       <SidePanel
@@ -45,7 +45,13 @@ function ViewRoutePanel({ open, onClose, route }) {
           </button>
         }
       >
-        {null}
+        {isLoading ? (
+          <p className="text-sm text-slate-500">Loading route details…</p>
+        ) : error ? (
+          <p className="text-sm text-rose-600">
+            Unable to load this route. Please try again.
+          </p>
+        ) : null}
       </SidePanel>
     );
   }
@@ -125,12 +131,12 @@ function ViewRoutePanel({ open, onClose, route }) {
                 {formatCoordinates(route.destLat, route.destLng)}
               </div>
             </label>
-            <label className="block">
+            {/* <label className="block">
               <span className={labelClass}>Route ID</span>
               <div className={`${valueClass} truncate`}>
                 {route.routeId ?? route.id}
               </div>
-            </label>
+            </label> */}
           </div>
         </section>
 
