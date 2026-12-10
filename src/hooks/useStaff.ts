@@ -30,10 +30,6 @@ import type {
   StaffListParams,
   StaffMember,
 } from "@/types/staff";
-import { usePermissions } from "./usePermissions";
-
-const STAFF_DIRECTORY_PAGE_SIZE = 100;
-const STAFF_DIRECTORY_PAGE_LIMIT = 100;
 
 export function useStaff(params: StaffListParams) {
   return useQuery({
@@ -45,12 +41,9 @@ export function useStaff(params: StaffListParams) {
   });
 }
 
-const STAFF_DIRECTORY_PAGE_SIZE = 100;
-const STAFF_DIRECTORY_PAGE_LIMIT = 100;
-
 export function useStaffDirectory(params?: StaffListParams) {
   return useQuery({
-    queryKey: queryKeys.staff.list(params ?? {}),
+    queryKey: queryKeys.staff.directory,
     queryFn: ({ signal }) => listStaff(params ?? {}, { signal }),
     placeholderData: keepPreviousData,
     ...polledQueryOptions,

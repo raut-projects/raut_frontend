@@ -475,13 +475,11 @@ function DriverDetailsPage() {
     refetch: refetchDriver,
   } = useDriverDetails(driverId);
   const session = useSession();
-  const staffDirectoryQuery = useStaffDirectory(
-    Boolean(driver?.documents?.some((document) => document.reviewedById)),
-  );
+  const staffDirectoryQuery = useStaffDirectory({ page: 1, pageSize: 100 });
   const reviewerNames = useMemo(() => {
     const names = new Map<string, string>();
 
-    (staffDirectoryQuery.data ?? []).forEach((member) => {
+    (staffDirectoryQuery.data?.items ?? []).forEach((member) => {
       if (hasValue(member.id) && hasValue(member.name)) {
         names.set(String(member.id), member.name);
       }

@@ -1,8 +1,6 @@
 // Centralised TanStack Query key factory. Keys are hierarchical (entity -> scope
 // -> params) so invalidation can target whole groups or single entries.
 
-import { GetOnboardingUsersParams } from "@/services/onboarding";
-
 export const queryKeys = {
   customers: {
     all: ["customers"],
@@ -186,7 +184,11 @@ export const queryKeys = {
     all: ["onboarding"] as const,
     stats: () => ["onboarding", "stats"] as const,
     users: () => ["onboarding", "users"] as const,
-    usersList: (params: GetOnboardingUsersParams) =>
+    usersList: (params: import("@/services/onboarding").GetOnboardingUsersParams) =>
       ["onboarding", "users", "list", params] as const,
+  },
+  bando: {
+    all: ["bando"] as const,
+    plans: () => ["bando", "plans"] as const,
   },
 };

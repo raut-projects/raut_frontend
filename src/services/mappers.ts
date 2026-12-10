@@ -22,19 +22,6 @@ import type {
   RbacRolePermission,
 } from "../types/rbac";
 import type { StaffAssignment, StaffMember } from "../types/staff";
-import type {
-  LatraLevyOutstanding,
-  LatraLevyPeriodPoint,
-  LatraLevyQuarterlyHistory,
-  LatraLevyQuarterlySummary,
-  LatraQuarterlyBreakdown,
-  LatraRemittance,
-  LatraRemittanceDetail,
-  LatraRemittanceRide,
-  LatraSubmission,
-  LatraSubmissionType,
-} from "../types/latra";
-import { fiscalQuarterForDate } from "../lib/latraLevies";
 
 export const EMPTY = "—";
 
@@ -393,13 +380,13 @@ export const mapDriver = (driver) => {
     phone: driver?.phone ?? EMPTY,
     email: driver?.email ?? EMPTY,
     profilePhotoUrl: firstDriverValue(
-      [driver, profile],
+      [driver, profile, personal],
       ["profile_photo_url", "photo_url", "avatar_url"],
     ),
     status: DRIVER_STATUS_LABELS[statusKey] ?? titleCase(statusKey),
     statusKey,
     rides: Number(driver?.total_rides ?? 0),
-    totalDrives: Number(driver?.total_drives ?? 0),
+    totalDrives: Number(driver?.total_drives ?? driver?.total_rides ?? 0),
     rating: Number(driver?.rating_avg ?? 0) || 0,
     ratingCount: Number(driver?.rating_count ?? 0),
     isActive: driver?.is_active !== false,
@@ -728,6 +715,41 @@ export const mapPayout = (payout) => {
   };
 };
 
+export const mapRide = (ride) => {
+  const statusKey = ride?.status ?? "requested";
+  const pickup =
+    ride?.pickup_name?.trim() || ride?.route_origin?.trim() || EMPTY;
+  const dropoff =
+    ride?.dropoff_name?.trim() || ride?.route_destination?.trim() || EMPTY;
+
+  return {
+    id: shortId(ride?.id),
+    rideId: ride?.id ?? null,
+    customer: ride?.rider_name?.trim() || "Unknown customer",
+    customerPhone: ride?.rider_phone ?? EMPTY,
+    driver: ride?.driver_name?.trim() || "Unassigned",
+    driverPhone: ride?.driver_phone ?? EMPTY,
+    pickup,
+    dropoff,
+    zone: ride?.route_origin?.trim() || ride?.pickup_name?.trim() || EMPTY,
+    route:
+      pickup === EMPTY || dropoff === EMPTY ? pickup : `${pickup} → ${dropoff}`,
+    amount: formatMoney(ride?.fare_amount),
+    fare: Number(ride?.fare_amount ?? 0),
+    platformFee: formatMoney(ride?.platform_fee),
+    driverEarning: formatMoney(ride?.driver_earning),
+    seats: Number(ride?.seats_requested ?? 0),
+    status: RIDE_STATUS_LABELS[statusKey] ?? titleCase(statusKey),
+    statusKey,
+    date: formatDate(ride?.created_at),
+    requestedAt: formatDateTime(ride?.created_at),
+    createdAt: ride?.created_at ?? null,
+    hasDispute: Boolean(ride?.has_dispute ?? ride?.hasDispute ?? ride?.dispute),
+    disputeStatus: ride?.dispute_status ?? ride?.disputeStatus ?? null,
+    disputeId: ride?.dispute_id ?? ride?.disputeId ?? null,
+  };
+};
+
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -755,57 +777,13 @@ const titleize = (value: unknown, fallback = EMPTY) => {
   return text ? titleCase(text) : fallback;
 };
 
-export const mapRide = (ride) => {
-  const statusKey = ride?.status ?? "requested";
-  const pickup =
-    ride?.pickup_name?.trim() || ride?.route_origin?.trim() || EMPTY;
-  const dropoff =
-    ride?.dropoff_name?.trim() || ride?.route_destination?.trim() || EMPTY;
-
-  return {
-    id: shortId(ride.id),
-    rideId: ride.id ?? null,
-    riderId: ride.rider_id ?? ride.riderId ?? null,
-    customer: ride?.rider_name?.trim() || "Unknown customer",
-    customerPhone: ride?.rider_phone ?? EMPTY,
-    driverId: ride.driver_id ?? ride.driverId ?? null,
-    driver: ride?.driver_name?.trim() || "Unassigned",
-    driverPhone: ride?.driver_phone ?? EMPTY,
-    vehiclePlate: ride?.vehicle_plate ?? ride?.vehiclePlate ?? EMPTY,
-    vehicleType: ride?.vehicle_type ?? ride?.vehicleType ?? EMPTY,
-    pickup,
-    dropoff,
-    zone: ride?.route_origin?.trim() || ride?.pickup_name?.trim() || EMPTY,
-    route:
-      pickup === EMPTY || dropoff === EMPTY ? pickup : `${pickup} → ${dropoff}`,
-    amount: formatMoney(ride?.total_fare_tzs),
-    fare: Number(ride?.total_fare_tzs ?? 0),
-    platformFee: formatMoney(ride?.platform_fee),
-    driverEarning: formatMoney(ride?.driver_earning),
-    seats: Number(ride?.seats_requested ?? 0),
-    mode: ride?.mode ?? EMPTY,
-    isShared: Boolean(ride?.is_shared ?? ride?.isShared ?? false),
-    status: RIDE_STATUS_LABELS[statusKey] ?? titleCase(statusKey),
-    statusKey,
-    date: formatDate(ride?.created_at),
-    requestedAt: formatDateTime(ride?.created_at),
-    createdAt: ride?.created_at ?? null,
-    completedAt: ride?.completed_at
-      ? formatDateTime(ride.completed_at)
-      : "Not completed",
-    hasDispute: Boolean(ride?.has_dispute ?? ride?.hasDispute ?? ride?.dispute),
-    disputeStatus: ride?.dispute_status ?? ride?.disputeStatus ?? null,
-    disputeId: ride?.dispute_id ?? ride?.disputeId ?? null,
-    paymentMethod: ride?.payment_method ?? ride?.paymentMethod ?? EMPTY,
-    paymentStatus: ride?.payment_status ?? ride?.paymentStatus ?? EMPTY,
-    latraSubmitter: Boolean(
-      ride.latra_submitter ?? ride?.latra_submitted ?? false,
-    ),
-  };
-};
-
-export const mapRideDetail = (raw: unknown) => {
-  const ride = asRecord(raw) ?? {};
+export const mapRideDetail = (raw) => {
+  const payload = asRecord(raw);
+  const ride =
+    asRecord(payload?.ride) ??
+    asRecord(payload?.item) ??
+    payload ??
+    {};
   const pricing = asRecord(ride.pricing_breakdown);
   const pricingBase = asRecord(pricing?.base_calculation);
   const pricingFinancial = asRecord(pricing?.financial_summary);
@@ -823,19 +801,11 @@ export const mapRideDetail = (raw: unknown) => {
     { key: "requested", label: "Ride Requested", value: ride.requested_at },
     { key: "accepted", label: "Ride Accepted", value: ride.accepted_at },
     { key: "arrived", label: "Driver Arrived", value: ride.arrived_at },
-    {
-      key: "picked_up",
-      label: "Passenger Picked Up",
-      value: ride.picked_up_at,
-    },
-    {
-      key: "dropped_off",
-      label: "Passenger Dropped Off",
-      value: ride.dropped_off_at,
-    },
+    { key: "picked_up", label: "Passenger Picked Up", value: ride.picked_up_at },
+    { key: "dropped_off", label: "Passenger Dropped Off", value: ride.dropped_off_at },
     { key: "completed", label: "Ride Completed", value: ride.completed_at },
     { key: "cancelled", label: "Ride Cancelled", value: ride.cancelled_at },
-  ] as const;
+  ];
 
   const timelineEvents = timelineSpecs.map((item) => {
     const at = nullableString(item.value);
@@ -849,13 +819,7 @@ export const mapRideDetail = (raw: unknown) => {
         : at
           ? "complete"
           : "pending";
-    return {
-      key: item.key,
-      label: item.label,
-      at,
-      atLabel,
-      state,
-    };
+    return { key: item.key, label: item.label, at, atLabel, state };
   });
 
   const financial = {
@@ -892,9 +856,7 @@ export const mapRideDetail = (raw: unknown) => {
       assignedId: nullableString(ride.assigned_driver_id),
       name: nullableString(ride.driver_name),
       phone: nullableString(ride.driver_phone),
-      isAssigned: Boolean(
-        nullableString(ride.driver_id) ?? nullableString(ride.driver_name),
-      ),
+      isAssigned: Boolean(nullableString(ride.driver_id) ?? nullableString(ride.driver_name)),
       vehicleId: nullableString(ride.vehicle_id),
       vehicleMake: nullableString(ride.vehicle_make),
       vehicleModel: nullableString(ride.vehicle_model),
@@ -929,31 +891,17 @@ export const mapRideDetail = (raw: unknown) => {
                 vehicleType: nullableString(pricingBase.vehicle_type),
                 fareAmountTzs: nullableNumber(pricingBase.fare_amount_tzs),
                 platformFeeTzs: nullableNumber(pricingBase.platform_fee_tzs),
-                driverEarningTzs: nullableNumber(
-                  pricingBase.driver_earning_tzs,
-                ),
-                segmentDistanceM: nullableNumber(
-                  pricingBase.segment_distance_m,
-                ),
+                driverEarningTzs: nullableNumber(pricingBase.driver_earning_tzs),
+                segmentDistanceM: nullableNumber(pricingBase.segment_distance_m),
               }
             : null,
           financialSummary: pricingFinancial
             ? {
-                riderPayableTzs: nullableNumber(
-                  pricingFinancial.rider_payable_tzs,
-                ),
-                driverEarningTzs: nullableNumber(
-                  pricingFinancial.driver_earning_tzs,
-                ),
-                platformCommissionTzs: nullableNumber(
-                  pricingFinancial.platform_commission_tzs,
-                ),
-                platformSubsidyTzs: nullableNumber(
-                  pricingFinancial.platform_subsidy_tzs,
-                ),
-                promoDiscountTzs: nullableNumber(
-                  pricingFinancial.promo_discount_tzs,
-                ),
+                riderPayableTzs: nullableNumber(pricingFinancial.rider_payable_tzs),
+                driverEarningTzs: nullableNumber(pricingFinancial.driver_earning_tzs),
+                platformCommissionTzs: nullableNumber(pricingFinancial.platform_commission_tzs),
+                platformSubsidyTzs: nullableNumber(pricingFinancial.platform_subsidy_tzs),
+                promoDiscountTzs: nullableNumber(pricingFinancial.promo_discount_tzs),
                 latraLevyTzs: nullableNumber(pricingFinancial.latra_levy_tzs),
               }
             : null,
@@ -1825,843 +1773,192 @@ export const mapStaffMember = (raw): StaffMember => {
   };
 };
 
-const toLatraSubmissionType = (value: unknown): LatraSubmissionType => {
-  const type = String(value ?? "")
-    .trim()
-    .toLowerCase();
+const bandoString = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
 
-  if (type === "driver" || type === "vehicle" || type === "trip") return type;
-
-  return type || "unknown";
-};
-
-export const mapLatraSubmission = (raw: unknown): LatraSubmission => {
-  const source = (raw ?? {}) as Record<string, unknown>;
-
-  return {
-    ...source,
-    id: (source.id ?? source.submission_id ?? null) as string | number | null,
-    submissionType: toLatraSubmissionType(
-      source.submission_type ?? source.submissionType ?? source.type,
-    ),
-    entityId: (source.entity_id ??
-      source.entityId ??
-      source.ride_id ??
-      source.driver_id ??
-      source.vehicle_id ??
-      null) as string | number | null,
-    status: (source.status ?? source.submission_status ?? null) as
-      | string
-      | null,
-    submittedAt: (source.submitted_at ??
-      source.submittedAt ??
-      source.created_at ??
-      null) as string | null,
-    completedAt: (source.completed_at ?? source.completedAt ?? null) as
-      | string
-      | null,
-    referenceNumber: (source.reference_number ??
-      source.referenceNumber ??
-      null) as string | null,
-    errorMessage: (source.error_message ?? source.errorMessage ?? null) as
-      | string
-      | null,
-    message: (source.message ?? null) as string | null,
-  };
-};
-
-const levyNumber = (value: unknown) => {
+const bandoNumber = (value: unknown) => {
   const amount = Number(value);
-
   return Number.isFinite(amount) ? amount : 0;
 };
 
-const levyNullableNumber = (value: unknown) => {
-  if (value === null || value === undefined || value === "") return null;
-
-  const amount = Number(value);
-
-  return Number.isFinite(amount) ? amount : null;
-};
-
-const levyNullableString = (value: unknown) => {
-  if (value === null || value === undefined) return null;
-
-  const text = String(value).trim();
-
-  return text || null;
-};
-
-export const mapLatraLevyOutstanding = (raw: unknown): LatraLevyOutstanding => {
+export const mapBandoPlan = (raw: unknown) => {
   const source = (raw ?? {}) as Record<string, unknown>;
-
   return {
-    ...source,
-    ridesCount: levyNumber(
-      firstOf(
-        source,
-        ["rides_count", "ridesCount", "total_rides", "totalRides"],
-        0,
-      ),
-    ),
-    totalLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_levy_tzs",
-          "totalLevyTzs",
-          "total_levy",
-          "totalLevy",
-          "levy_tzs",
-        ],
-        null,
-      ),
-    ),
-    mobileMoneyLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "mobile_money_levy_tzs",
-          "mobileMoneyLevyTzs",
-          "mobile_money_levy",
-          "mobileMoneyLevy",
-        ],
-        null,
-      ),
-    ),
-    cashLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy"],
-        null,
-      ),
-    ),
-    totalRemittedTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_remitted_tzs",
-          "totalRemittedTzs",
-          "total_remitted",
-          "totalRemitted",
-        ],
-        null,
-      ),
-    ),
-    outstandingLiabilityTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "outstanding_liability_tzs",
-          "outstandingLiabilityTzs",
-          "outstanding_levy_tzs",
-          "outstandingLevyTzs",
-          "outstanding_tzs",
-          "outstandingTzs",
-        ],
-        null,
-      ),
-    ),
-    asOfTimestamp: levyNullableString(
-      firstOf(
-        source,
-        [
-          "as_of_timestamp",
-          "asOfTimestamp",
-          "as_of",
-          "asOf",
-          "updated_at",
-          "updatedAt",
-        ],
-        null,
-      ),
-    ),
+    id: bandoString(source.id),
+    code: bandoString(source.code),
+    name: bandoString(source.name),
+    description: bandoString(source.description),
+    period: bandoString(source.period),
+    duration_hours: bandoNumber(source.duration_hours),
+    price_tzs: bandoNumber(source.price_tzs),
+    vehicle_type: bandoString(source.vehicle_type),
+    daily_commission_cap_tzs: bandoNumber(source.daily_commission_cap_tzs),
+    is_active: Boolean(source.is_active),
+    display_order: bandoNumber(source.display_order),
   };
 };
 
-export const mapLatraLevyPeriodPoint = (raw: unknown): LatraLevyPeriodPoint => {
+export const mapBandoPlans = (raw: unknown) => {
   const source = (raw ?? {}) as Record<string, unknown>;
-  const period = String(
-    firstOf(
-      source,
-      [
-        "period",
-        "period_key",
-        "periodKey",
-        "bucket",
-        "month",
-        "week",
-        "date",
-        "year_month",
-        "yearMonth",
-      ],
-      "",
-    ) ?? "",
-  );
-
-  return {
-    ...source,
-    period,
-    label: String(
-      firstOf(
-        source,
-        ["label", "period_label", "periodLabel", "name"],
-        period,
-      ) ?? period,
-    ),
-    startDate: levyNullableString(
-      firstOf(
-        source,
-        ["start_date", "startDate", "period_start", "periodStart", "from"],
-        null,
-      ),
-    ),
-    endDate: levyNullableString(
-      firstOf(
-        source,
-        ["end_date", "endDate", "period_end", "periodEnd", "to"],
-        null,
-      ),
-    ),
-    ridesCount: levyNumber(
-      firstOf(
-        source,
-        ["rides_count", "ridesCount", "ride_count", "rideCount"],
-        0,
-      ),
-    ),
-    totalLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_levy_tzs",
-          "totalLevyTzs",
-          "total_levy",
-          "totalLevy",
-          "levy_tzs",
-        ],
-        null,
-      ),
-    ),
-    mobileMoneyLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "mobile_money_levy_tzs",
-          "mobileMoneyLevyTzs",
-          "mobile_money_levy",
-          "mobileMoneyLevy",
-        ],
-        null,
-      ),
-    ),
-    cashLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy"],
-        null,
-      ),
-    ),
-  };
-};
-
-export const mapLatraRemittanceRide = (raw: unknown): LatraRemittanceRide => {
-  const source = (raw ?? {}) as Record<string, unknown>;
-
-  return {
-    ...source,
-    rideId: (firstOf(source, ["ride_id", "rideId", "id"], null) ?? null) as
-      | string
-      | number
-      | null,
-    completedAt: levyNullableString(
-      firstOf(
-        source,
-        ["completed_at", "completedAt", "created_at", "createdAt", "ride_date"],
-        null,
-      ),
-    ),
-    fareTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["fare_tzs", "fareTzs", "fare", "total_fare", "totalFare"],
-        null,
-      ),
-    ),
-    levyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["levy_tzs", "levyTzs", "levy", "levy_amount", "levyAmount"],
-        null,
-      ),
-    ),
-    paymentMethod: levyNullableString(
-      firstOf(source, ["payment_method", "paymentMethod", "method"], null),
-    ),
-  };
-};
-
-const remittanceRides = (source: Record<string, unknown>) => {
-  const rides =
-    source.rides ??
-    source.items ??
-    source.ride_breakdown ??
-    source.rideBreakdown ??
-    [];
-
-  return Array.isArray(rides) ? rides : [];
-};
-
-export const mapLatraRemittance = (raw: unknown): LatraRemittance => {
-  const rawSource = (raw ?? {}) as Record<string, unknown>;
-  const nested = rawSource.remittance ?? rawSource.batch ?? rawSource;
-  const source = (nested && typeof nested === "object" ? nested : {}) as Record<
-    string,
-    unknown
-  >;
-  const id = firstOf(
-    source,
-    ["remittance_id", "remittanceId", "batch_id", "batchId", "id"],
-    null,
-  );
-  const rides = remittanceRides(source);
-  const status = String(
-    firstOf(
-      source,
-      ["status", "remittance_status", "remittanceStatus", "state"],
-      "unknown",
-    ) ?? "unknown",
-  )
-    .trim()
-    .toLowerCase();
-
-  return {
-    ...source,
-    remittanceId: id === null ? null : String(id),
-    reference: levyNullableString(
-      firstOf(
-        source,
-        [
-          "reference",
-          "batch_reference",
-          "batchReference",
-          "remittance_reference",
-          "remittanceReference",
-          "batch_number",
-          "batchNumber",
-          "reference_number",
-          "referenceNumber",
-          "code",
-        ],
-        null,
-      ),
-    ),
-    status: status || "unknown",
-    periodStart: levyNullableString(
-      firstOf(
-        source,
-        ["period_start", "periodStart", "start_date", "startDate", "from"],
-        null,
-      ),
-    ),
-    periodEnd: levyNullableString(
-      firstOf(
-        source,
-        ["period_end", "periodEnd", "end_date", "endDate", "to"],
-        null,
-      ),
-    ),
-    ridesCount: levyNumber(
-      firstOf(
-        source,
-        [
-          "rides_count",
-          "ridesCount",
-          "ride_count",
-          "rideCount",
-          "total_rides",
-          "totalRides",
-        ],
-        rides.length,
-      ),
-    ),
-    totalLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_levy_tzs",
-          "totalLevyTzs",
-          "total_levy",
-          "totalLevy",
-          "levy_tzs",
-          "levyTzs",
-          "amount_tzs",
-          "amountTzs",
-          "total_amount_tzs",
-          "totalAmountTzs",
-        ],
-        null,
-      ),
-    ),
-    mobileMoneyLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "mobile_money_levy_tzs",
-          "mobileMoneyLevyTzs",
-          "mobile_money_levy",
-          "mobileMoneyLevy",
-        ],
-        null,
-      ),
-    ),
-    cashLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy"],
-        null,
-      ),
-    ),
-    notes: levyNullableString(
-      firstOf(source, ["notes", "note", "description"], null),
-    ),
-    createdAt: levyNullableString(
-      firstOf(
-        source,
-        ["created_at", "createdAt", "date_created", "dateCreated"],
-        null,
-      ),
-    ),
-    updatedAt: levyNullableString(
-      firstOf(
-        source,
-        ["updated_at", "updatedAt", "date_updated", "dateUpdated"],
-        null,
-      ),
-    ),
-    paidAt: levyNullableString(
-      firstOf(
-        source,
-        [
-          "paid_at",
-          "paidAt",
-          "payment_date",
-          "paymentDate",
-          "remitted_at",
-          "remittedAt",
-        ],
-        null,
-      ),
-    ),
-    paymentReference: levyNullableString(
-      firstOf(
-        source,
-        ["payment_reference", "paymentReference", "payment_ref", "paymentRef"],
-        null,
-      ),
-    ),
-    paymentMethod: levyNullableString(
-      firstOf(source, ["payment_method", "paymentMethod", "method"], null),
-    ),
-    receiptUrl: levyNullableString(
-      firstOf(source, ["receipt_url", "receiptUrl", "receipt"], null),
-    ),
-    verifiedAt: levyNullableString(
-      firstOf(
-        source,
-        ["verified_at", "verifiedAt", "verification_date", "verificationDate"],
-        null,
-      ),
-    ),
-  };
-};
-
-export const mapLatraRemittanceDetail = (
-  raw: unknown,
-): LatraRemittanceDetail => {
-  const source = (raw ?? {}) as Record<string, unknown>;
-  const nested = source.remittance ?? source.batch ?? source;
-  const remittance = mapLatraRemittance(nested);
-  const rides = remittanceRides(source);
-  const nestedRides =
-    nested && typeof nested === "object"
-      ? remittanceRides(nested as Record<string, unknown>)
-      : [];
-  const rideSource = rides.length > 0 ? rides : nestedRides;
-
-  return {
-    ...remittance,
-    rides: rideSource.map(mapLatraRemittanceRide),
-  };
-};
-
-const levyQuarterNumber = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") return null;
-
-  const direct = Number(value);
-
-  if (Number.isFinite(direct) && direct >= 1 && direct <= 4) return direct;
-
-  const match = /q\s*([1-4])/i.exec(String(value));
-
-  return match ? Number(match[1]) : null;
-};
-
-const levyBreakdownList = (
-  source: Record<string, unknown>,
-  keys: string[],
-): unknown[] => {
-  for (const key of keys) {
-    const value = source[key];
-
-    if (Array.isArray(value)) return value;
-  }
-
-  const breakdown = source.breakdown;
-
-  if (breakdown && typeof breakdown === "object" && !Array.isArray(breakdown)) {
-    const record = breakdown as Record<string, unknown>;
-
-    for (const key of keys) {
-      const value = record[key];
-
-      if (Array.isArray(value)) return value;
-    }
-  }
-
-  return [];
-};
-
-/**
- * Maps a levy breakdown row (a month or payment mode) from an unknown API
- * payload. The quarterly endpoints have no declared response model yet, so
- * every field is read through candidate keys and falls back to safe defaults.
- */
-export const mapLatraQuarterlyBreakdown = (
-  raw: unknown,
-): LatraQuarterlyBreakdown => {
-  const source = (raw ?? {}) as Record<string, unknown>;
-  const key = levyNullableString(
-    firstOf(
-      source,
-      [
-        "key",
-        "month",
-        "mode",
-        "payment_method",
-        "paymentMethod",
-        "period",
-        "id",
-      ],
-      null,
-    ),
-  );
-  const label = levyNullableString(
-    firstOf(
-      source,
-      [
-        "label",
-        "month_label",
-        "monthLabel",
-        "mode_label",
-        "modeLabel",
-        "month",
-        "mode",
-        "payment_method",
-        "paymentMethod",
-        "name",
-        "period",
-      ],
-      null,
-    ),
-  );
-
-  return {
-    ...source,
-    key,
-    label: label ?? key ?? "—",
-    ridesCount: levyNumber(
-      firstOf(
-        source,
-        [
-          "rides_count",
-          "ridesCount",
-          "ride_count",
-          "rideCount",
-          "trip_count",
-          "tripCount",
-          "trips",
-          "count",
-        ],
-        0,
-      ),
-    ),
-    totalLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_levy_tzs",
-          "totalLevyTzs",
-          "total_levy",
-          "totalLevy",
-          "levy_tzs",
-          "levyTzs",
-          "total",
-          "amount",
-        ],
-        null,
-      ),
-    ),
-    mobileMoneyLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "mobile_money_levy_tzs",
-          "mobileMoneyLevyTzs",
-          "mobile_money_levy",
-          "mobileMoneyLevy",
-          "mobile_money",
-          "mobileMoney",
-        ],
-        null,
-      ),
-    ),
-    cashLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy", "cash"],
-        null,
-      ),
-    ),
-  };
-};
-
-/**
- * Maps a fiscal-quarter levy summary. Missing quarter/fiscal-year metadata is
- * derived from the start date using the Tanzanian July–June fiscal calendar.
- */
-export const mapLatraLevyQuarterlySummary = (
-  raw: unknown,
-): LatraLevyQuarterlySummary => {
-  const source = (raw ?? {}) as Record<string, unknown>;
-  const startDate = levyNullableString(
-    firstOf(
-      source,
-      [
-        "start_date",
-        "startDate",
-        "quarter_start",
-        "quarterStart",
-        "period_start",
-        "periodStart",
-        "from",
-        "date_from",
-      ],
-      null,
-    ),
-  );
-  const endDate = levyNullableString(
-    firstOf(
-      source,
-      [
-        "end_date",
-        "endDate",
-        "quarter_end",
-        "quarterEnd",
-        "period_end",
-        "periodEnd",
-        "to",
-        "date_to",
-      ],
-      null,
-    ),
-  );
-  const derivedStart = (() => {
-    if (!startDate) return null;
-
-    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate);
-
-    if (dateOnly) {
-      const date = new Date(
-        Number(dateOnly[1]),
-        Number(dateOnly[2]) - 1,
-        Number(dateOnly[3]),
-      );
-
-      return Number.isNaN(date.getTime()) ? null : date;
-    }
-
-    const date = new Date(startDate);
-
-    return Number.isNaN(date.getTime()) ? null : date;
-  })();
-  const derived = derivedStart ? fiscalQuarterForDate(derivedStart) : null;
-  const quarter =
-    levyQuarterNumber(
-      firstOf(
-        source,
-        ["quarter", "quarter_number", "quarterNumber", "quarter_index", "q"],
-        null,
-      ),
-    ) ??
-    derived?.quarter ??
-    null;
-  const fiscalYear =
-    levyNullableString(
-      firstOf(
-        source,
-        ["fiscal_year", "fiscalYear", "financial_year", "financialYear", "fy"],
-        null,
-      ),
-    ) ??
-    derived?.fiscalYear ??
-    null;
-  const quarterLabel =
-    levyNullableString(
-      firstOf(
-        source,
-        ["quarter_label", "quarterLabel", "quarter_name", "quarterName"],
-        null,
-      ),
-    ) ??
-    (quarter ? `Q${quarter}` : null) ??
-    derived?.quarterLabel ??
-    null;
-  const explicitLabel = levyNullableString(
-    firstOf(
-      source,
-      [
-        "label",
-        "quarter_label",
-        "quarterLabel",
-        "name",
-        "period_label",
-        "periodLabel",
-      ],
-      null,
-    ),
-  );
-
-  return {
-    ...source,
-    quarter,
-    quarterLabel,
-    fiscalYear,
-    label:
-      explicitLabel ??
-      (quarterLabel && fiscalYear
-        ? `${quarterLabel} · FY ${fiscalYear}`
-        : (quarterLabel ?? derived?.label ?? null)),
-    startDate,
-    endDate,
-    ridesCount: levyNumber(
-      firstOf(
-        source,
-        [
-          "rides_count",
-          "ridesCount",
-          "ride_count",
-          "rideCount",
-          "trip_count",
-          "tripCount",
-          "total_rides",
-          "totalRides",
-        ],
-        0,
-      ),
-    ),
-    totalLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "total_levy_tzs",
-          "totalLevyTzs",
-          "total_levy",
-          "totalLevy",
-          "levy_tzs",
-          "levyTzs",
-          "collected_levy_tzs",
-          "collectedLevyTzs",
-        ],
-        null,
-      ),
-    ),
-    mobileMoneyLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        [
-          "mobile_money_levy_tzs",
-          "mobileMoneyLevyTzs",
-          "mobile_money_levy",
-          "mobileMoneyLevy",
-        ],
-        null,
-      ),
-    ),
-    cashLevyTzs: levyNullableNumber(
-      firstOf(
-        source,
-        ["cash_levy_tzs", "cashLevyTzs", "cash_levy", "cashLevy"],
-        null,
-      ),
-    ),
-    byMonth: levyBreakdownList(source, [
-      "by_month",
-      "byMonth",
-      "by_months",
-      "byMonths",
-      "months",
-      "monthly",
-      "monthly_breakdown",
-      "monthlyBreakdown",
-      "month_breakdown",
-      "monthBreakdown",
-    ]).map(mapLatraQuarterlyBreakdown),
-    byMode: levyBreakdownList(source, [
-      "by_mode",
-      "byMode",
-      "modes",
-      "mode_breakdown",
-      "modeBreakdown",
-      "by_payment_mode",
-      "byPaymentMode",
-      "payment_modes",
-      "paymentModes",
-    ]).map(mapLatraQuarterlyBreakdown),
-  };
-};
-
-/**
- * Maps the quarterly history payload. The backend may return a bare array or
- * wrap the list in `quarters`, `items`, `results`, `periods` or `data`.
- */
-export const mapLatraLevyQuarterlyHistory = (
-  raw: unknown,
-): LatraLevyQuarterlyHistory => {
-  const source =
-    raw && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
   const list = Array.isArray(raw)
     ? raw
-    : (([
-        source.quarters,
-        source.items,
-        source.results,
-        source.periods,
-        source.data,
-      ].find((value) => Array.isArray(value)) as unknown[] | undefined) ?? []);
-  const quarters = list.map(mapLatraLevyQuarterlySummary);
+    : Array.isArray(source.data)
+      ? source.data
+      : Array.isArray(source.items)
+        ? source.items
+        : Array.isArray(source.results)
+          ? source.results
+          : Array.isArray(source.plans)
+            ? source.plans
+            : [];
+  return list.map(mapBandoPlan).filter((plan) => Boolean(plan.id || plan.code));
+};
 
+export const mapLatraSubmission = (raw) => {
+  const source = raw?.submission ?? raw ?? {};
   return {
     ...source,
-    quarters,
-    total: levyNumber(
-      firstOf(
-        source,
-        ["total", "count", "total_quarters", "totalQuarters"],
-        quarters.length,
-      ),
-    ),
+    id: source.id ?? source.submission_id ?? null,
+    submissionType: source.submission_type ?? source.submissionType ?? source.type ?? "unknown",
+    entityId: source.entity_id ?? source.entityId ?? null,
+    status: source.status ?? null,
+    submittedAt: source.submitted_at ?? source.submittedAt ?? null,
+    completedAt: source.completed_at ?? source.completedAt ?? null,
+    referenceNumber: source.reference_number ?? source.referenceNumber ?? null,
+    errorMessage: source.error_message ?? source.errorMessage ?? null,
+    message: source.message ?? null,
+  };
+};
+
+export const mapLatraLevyOutstanding = (raw) => {
+  const source = raw?.outstanding ?? raw ?? {};
+  return {
+    ...source,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    totalRemittedTzs: source.total_remitted_tzs ?? source.totalRemittedTzs ?? null,
+    outstandingLiabilityTzs:
+      source.outstanding_liability_tzs ?? source.outstandingLiabilityTzs ?? null,
+    asOfTimestamp: source.as_of_timestamp ?? source.asOfTimestamp ?? null,
+  };
+};
+
+export const mapLatraLevyPeriodPoint = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    period: String(source.period ?? source.period_key ?? ""),
+    label: String(source.label ?? source.period_label ?? source.period ?? ""),
+    startDate: source.start_date ?? source.startDate ?? null,
+    endDate: source.end_date ?? source.endDate ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+  };
+};
+
+export const mapLatraRemittanceRide = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    rideId: source.ride_id ?? source.rideId ?? null,
+    completedAt: source.completed_at ?? source.completedAt ?? null,
+    fareTzs: source.fare_tzs ?? source.fareTzs ?? null,
+    levyTzs: source.levy_tzs ?? source.levyTzs ?? null,
+    paymentMethod: source.payment_method ?? source.paymentMethod ?? null,
+  };
+};
+
+export const mapLatraRemittance = (raw) => {
+  const source = raw?.remittance ?? raw?.batch ?? raw ?? {};
+  const rides = Array.isArray(source.rides) ? source.rides : [];
+  return {
+    ...source,
+    remittanceId: source.remittance_id ?? source.remittanceId ?? source.id ?? null,
+    reference: source.reference ?? source.payment_reference ?? null,
+    status: source.status ?? "unknown",
+    periodStart: source.period_start ?? source.periodStart ?? null,
+    periodEnd: source.period_end ?? source.periodEnd ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? rides.length),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    notes: source.notes ?? null,
+    createdAt: source.created_at ?? source.createdAt ?? null,
+    updatedAt: source.updated_at ?? source.updatedAt ?? null,
+    paidAt: source.paid_at ?? source.paidAt ?? null,
+    paymentReference: source.payment_reference ?? source.paymentReference ?? null,
+    paymentMethod: source.payment_method ?? source.paymentMethod ?? null,
+    receiptUrl: source.receipt_url ?? source.receiptUrl ?? null,
+    verifiedAt: source.verified_at ?? source.verifiedAt ?? null,
+  };
+};
+
+export const mapLatraRemittanceDetail = (raw) => {
+  const remittance = mapLatraRemittance(raw);
+  const source = raw?.remittance ?? raw?.batch ?? raw ?? {};
+  const rides = Array.isArray(source.rides)
+    ? source.rides
+    : Array.isArray(source.items)
+      ? source.items
+      : [];
+  return { ...remittance, rides: rides.map(mapLatraRemittanceRide) };
+};
+
+export const mapLatraQuarterlyBreakdown = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    key: source.key ?? source.month ?? source.mode ?? null,
+    label: String(source.label ?? source.name ?? source.key ?? ""),
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+  };
+};
+
+export const mapLatraLevyQuarterlySummary = (raw) => {
+  const source = raw?.quarter ?? raw ?? {};
+  const byMonth = Array.isArray(source.by_month)
+    ? source.by_month
+    : Array.isArray(source.byMonth)
+      ? source.byMonth
+      : [];
+  const byMode = Array.isArray(source.by_mode)
+    ? source.by_mode
+    : Array.isArray(source.byMode)
+      ? source.byMode
+      : [];
+  return {
+    ...source,
+    quarter: Number(source.quarter ?? 0) || null,
+    quarterLabel: source.quarter_label ?? source.quarterLabel ?? null,
+    fiscalYear: source.fiscal_year ?? source.fiscalYear ?? null,
+    label: source.label ?? null,
+    startDate: source.start_date ?? source.startDate ?? null,
+    endDate: source.end_date ?? source.endDate ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    byMonth: byMonth.map(mapLatraQuarterlyBreakdown),
+    byMode: byMode.map(mapLatraQuarterlyBreakdown),
+  };
+};
+
+export const mapLatraLevyQuarterlyHistory = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const list = Array.isArray(raw)
+    ? raw
+    : [source.quarters, source.items, source.results, source.periods, source.data]
+        .find((value) => Array.isArray(value)) ?? [];
+  return {
+    ...source,
+    quarters: list.map(mapLatraLevyQuarterlySummary),
+    total: Number(source.total ?? list.length),
   };
 };

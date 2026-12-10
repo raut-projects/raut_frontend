@@ -95,11 +95,11 @@ export const API_ROUTES = {
   drivers: "/admin/drivers",
   driverDetail: (driverId: string) =>
     `/admin/drivers/${encodeURIComponent(driverId)}`,
-  latraSubmitVehicle: (vehicleId) =>
+  latraSubmitVehicle: (vehicleId: string) =>
     `/latra/submit/vehicle/${encodeURIComponent(vehicleId)}`,
-  latraSubmitDriver: (driverId) =>
+  latraSubmitDriver: (driverId: string) =>
     `/latra/submit/driver/${encodeURIComponent(driverId)}`,
-  latraSubmitTrip: (rideId) =>
+  latraSubmitTrip: (rideId: string) =>
     `/latra/submit/trip/${encodeURIComponent(rideId)}`,
   latraSubmissions: "/latra/submissions",
   latraSubmissionStats: "/latra/submissions/stats",
@@ -109,11 +109,11 @@ export const API_ROUTES = {
   latraLevyQuarterlyHistory: "/latra/levy/quarterly/history",
   latraLevyRemittance: "/latra/levy/remittance",
   latraLevyRemittances: "/latra/levy/remittances",
-  latraLevyRemittanceDetail: (remittanceId) =>
+  latraLevyRemittanceDetail: (remittanceId: string) =>
     `/latra/levy/remittances/${encodeURIComponent(remittanceId)}`,
-  latraLevyRemittancePay: (remittanceId) =>
+  latraLevyRemittancePay: (remittanceId: string) =>
     `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/pay`,
-  latraLevyRemittanceVerify: (remittanceId) =>
+  latraLevyRemittanceVerify: (remittanceId: string) =>
     `/latra/levy/remittances/${encodeURIComponent(remittanceId)}/verify`,
   rides: "/admin/rides",
   rideDetail: (rideId: string) => `/admin/rides/${encodeURIComponent(rideId)}`,
@@ -146,7 +146,7 @@ export const API_ROUTES = {
     `/admin/rides/${encodeURIComponent(rideId)}/refund`,
   routes: "/admin/routes",
   routeDetail: (routeId: string) =>
-    `/admin/route/${encodeURIComponent(routeId)}`,
+    `/admin/routes/${encodeURIComponent(routeId)}`,
   documents: "/admin/documents",
   transactions: "/admin/transactions",
   transactionDetail: (transactionId: string) =>
@@ -221,9 +221,13 @@ export const API_ROUTES = {
   myReferralCode: "/referrals/my-code",
   processReferral: "/referrals/process",
 
-  // onboarding statistics
   onboardingStats: "/admin/analytics/onboarding/stats",
   onboardingUsers: "/admin/analytics/onboarding/users",
+
+  // bando
+  bando: "/bando/admin/plans",
+  bandoPlan: (planId: string) =>
+    `/bando/admin/plans/${encodeURIComponent(planId)}`,
 };
 
 /**
