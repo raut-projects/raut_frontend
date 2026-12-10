@@ -16,6 +16,7 @@ export type NavIconName =
   | "routes"
   | "payouts"
   | "transactions"
+  | "bando"
   | "promotions"
   | "referrals"
   | "support"
@@ -69,6 +70,10 @@ export const ROUTE_RULES: {
   {
     matches: startsWith("/transactions"),
     permission: PERMISSIONS.FINANCE_TRANSACTIONS_READ,
+  },
+  {
+    matches: startsWith("/bando"),
+    permission: PERMISSIONS.PLATFORM_CONFIG_READ,
   },
   {
     matches: startsWith("/marketing/referrals"),
@@ -191,6 +196,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: "/transactions",
         icon: "transactions",
         permission: PERMISSIONS.FINANCE_TRANSACTIONS_READ,
+      },
+      {
+        title: "Bando",
+        url: "/bando",
+        icon: "bando",
+        permission: PERMISSIONS.PLATFORM_CONFIG_READ,
       },
     ],
   },

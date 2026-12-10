@@ -1567,3 +1567,44 @@ export const mapStaffMember = (raw): StaffMember => {
     assignments,
   };
 };
+
+const bandoString = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
+
+const bandoNumber = (value: unknown) => {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+export const mapBandoPlan = (raw: unknown) => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  return {
+    id: bandoString(source.id),
+    code: bandoString(source.code),
+    name: bandoString(source.name),
+    description: bandoString(source.description),
+    period: bandoString(source.period),
+    duration_hours: bandoNumber(source.duration_hours),
+    price_tzs: bandoNumber(source.price_tzs),
+    vehicle_type: bandoString(source.vehicle_type),
+    daily_commission_cap_tzs: bandoNumber(source.daily_commission_cap_tzs),
+    is_active: Boolean(source.is_active),
+    display_order: bandoNumber(source.display_order),
+  };
+};
+
+export const mapBandoPlans = (raw: unknown) => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(source.data)
+      ? source.data
+      : Array.isArray(source.items)
+        ? source.items
+        : Array.isArray(source.results)
+          ? source.results
+          : Array.isArray(source.plans)
+            ? source.plans
+            : [];
+  return list.map(mapBandoPlan).filter((plan) => Boolean(plan.id || plan.code));
+};

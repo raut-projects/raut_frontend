@@ -178,6 +178,11 @@ export const API_ROUTES = {
     `/referrals/payments/${encodeURIComponent(paymentId)}/pay`,
   myReferralCode: "/referrals/my-code",
   processReferral: "/referrals/process",
+
+  // bando
+  bando: "/bando/admin/plans",
+  bandoPlan: (planId: string) =>
+    `/bando/admin/plans/${encodeURIComponent(planId)}`,
 };
 
 /**

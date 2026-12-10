@@ -140,4 +140,8 @@ export const queryKeys = {
     pendingPayments: ["referrals", "payments", "pending"],
     myCode: ["referrals", "my-code"],
   },
+  bando: {
+    all: ["bando"] as const,
+    plans: () => ["bando", "plans"] as const,
+  },
 };
