@@ -542,7 +542,7 @@ function SupportTicketsPage() {
                 }
               >
                 <TableCell className="max-w-120 whitespace-normal">
-                    { ticket.subject }
+                  { ticket.subject }
                   <span className="mt-0.5 block text-xs text-slate-400 md:hidden">
                     Updated { formatTicketUpdated(ticket.updatedAt) }
                   </span>
