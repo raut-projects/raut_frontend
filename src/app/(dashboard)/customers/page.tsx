@@ -40,6 +40,7 @@ import {
   useReactivateUser,
   useSetUserRole,
 } from "@/hooks/useAdminActions";
+import { useCustomerDetail } from "@/hooks/useCustomers";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -93,6 +94,8 @@ function Customers() {
   const reactivateUser = useReactivateUser();
   const setUserRole = useSetUserRole();
   const deleteUser = useDeleteUser();
+
+  const customerDetails = useCustomerDetail(selectedCustomer?.id);
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
