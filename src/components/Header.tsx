@@ -34,7 +34,12 @@ const titles = {
   "/transactions": "Transactions",
   "/marketing": "Promotions",
   "/marketing/referrals": "Referrals",
+  "/marketing/referrals/top-referrers": "Top Referrers",
   "/support-tickets": "Support Tickets",
+  "/analytics": "Analytics",
+  "/latra/submissions": "LATRA Submissions",
+  "/latra/levies": "LATRA Levies",
+  "/latra/levies/quarterly": "Quarterly LATRA Levy",
   "/settings": "Settings",
   "/settings/platform": "Platform Config",
   "/settings/staffs": "Staff & Roles",
@@ -42,12 +47,15 @@ const titles = {
   "/settings/staffs/roles": "Roles",
   "/settings/audit-logs": "Audit Logs",
   "/settings/system-health": "System Health",
+  "/settings/system-health/jobs": "Background Jobs",
+  "/settings/system-health/incidents": "Recent Incidents",
 };
 
 function resolveTitle(pathname: string) {
   if (titles[pathname]) return titles[pathname];
   if (pathname.startsWith("/marketing/promotions")) return "Promotions";
   if (pathname.startsWith("/marketing/referrals")) return "Referrals";
+  if (pathname.startsWith("/latra")) return "LATRA";
 
   return "Raut";
 }

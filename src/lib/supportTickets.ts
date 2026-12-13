@@ -62,7 +62,8 @@ export type SupportTicketMessageRole =
   | SupportTicketRequesterType
   | "System"
   | "Bot"
-  | "Agent";
+  | "Agent"
+  | "Reporter";
 
 export type SupportTicketMessage = {
   id: string;
@@ -140,6 +141,36 @@ export const SUPPORT_TICKET_CATEGORIES = [
   "Ride Issues",
   "Document Verification",
 ];
+
+export const SUPPORT_TICKET_CATEGORY_VALUES: Record<
+  (typeof SUPPORT_TICKET_CATEGORIES)[number],
+  string
+> = {
+  "App crashes or technical issues": "Technical_issues",
+  "Payment problems": "Payment_problems",
+  "Driver behavior complaint": "Driver_behavior_complaint",
+  "Safety concern": "Safety_concern",
+  "Account or login issues": "Account_issues",
+  "Feature request or suggestion": "Feature_suggestion",
+  "Other issue": "Other_issue",
+  "Ride Issues": "Ride_Issues",
+  "Document Verification": "Document_Verification",
+};
+
+export const SUPPORT_TICKET_CATEGORY_LABELS = Object.fromEntries(
+  Object.entries(SUPPORT_TICKET_CATEGORY_VALUES).map(([label, value]) => [
+    value,
+    label,
+  ]),
+) as Record<string, string>;
+
+export function supportTicketCategoryValue(category: string) {
+  return SUPPORT_TICKET_CATEGORY_VALUES[category] ?? category;
+}
+
+export function supportTicketCategoryLabel(category: string) {
+  return SUPPORT_TICKET_CATEGORY_LABELS[category] ?? category;
+}
 
 /** TicketStatus enum values as stored by the backend. */
 export const TICKET_STATUS_VALUES: Record<SupportTicketStatus, string> = {
@@ -221,6 +252,38 @@ export function ticketAgentName(
   return (
     agents.find((agent) => agent.id === ticket.assigneeId)?.name ?? "Assigned"
   );
+}
+
+export function resolveSupportTicketMessageAuthor(
+  message: Pick<SupportTicketMessage, "role" | "senderId" | "author">,
+  options: {
+    requesterId: string;
+    requesterName?: string;
+    agents: SupportAgent[];
+  },
+) {
+  if (message.role === "Agent") {
+    const agent = options.agents.find((item) => item.id === message.senderId);
+    return agent?.name || "Staff/Agent";
+  }
+
+  if (
+    message.role === "Reporter" ||
+    message.role === "Rider" ||
+    message.role === "Driver" ||
+    message.role === "Other"
+  ) {
+    if (message.senderId && message.senderId === options.requesterId) {
+      return options.requesterName || "Customer/Rider";
+    }
+
+    return "Customer/Driver";
+  }
+
+  if (message.role === "Bot") return "Bot";
+  if (message.role === "System") return "System";
+
+  return message.author || "Customer/Rider";
 }
 
 /**

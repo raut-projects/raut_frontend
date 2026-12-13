@@ -28,6 +28,106 @@ const statusDots = {
   Cancelled: "bg-slate-400",
 };
 
+export function PayoutDetails({ payout }) {
+  if (!payout) return null;
+
+  return (
+    <div className="space-y-6">
+      <section className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-slate-500">Amount</p>
+          <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+            {payout.amountLabel}
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            {payout.method}
+            {payout.methodDetails !== "—" ? ` · ${payout.methodDetails}` : ""}
+          </p>
+        </div>
+        <span
+          className={`badge shrink-0 ring-1 ring-inset ${
+            statusStyles[payout.status] ?? statusStyles.Pending
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${statusDots[payout.status] ?? statusDots.Pending}`}
+            aria-hidden="true"
+          />
+          {payout.status}
+        </span>
+      </section>
+
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold text-slate-900">Driver</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <label className="block">
+            <span className={labelClass}>Full name</span>
+            <div className={valueClass}>{payout.driverName}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Phone</span>
+            <div className={valueClass}>{payout.driverPhone}</div>
+          </label>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <h3 className="text-sm font-semibold text-slate-900">Payment</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <label className="block">
+            <span className={labelClass}>Method</span>
+            <div className={valueClass}>{payout.method}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Destination</span>
+            <div className={valueClass}>{payout.methodDetails}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Reference</span>
+            <div className={valueClass}>{payout.reference}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Requested</span>
+            <div className={valueClass}>{payout.requestedAt}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Processed</span>
+            <div className={valueClass}>{payout.processedAt}</div>
+          </label>
+          <label className="block">
+            <span className={labelClass}>Earnings period</span>
+            <div className={valueClass}>
+              {payout.periodStart === "—" && payout.periodEnd === "—"
+                ? "—"
+                : `${payout.periodStart} → ${payout.periodEnd}`}
+            </div>
+          </label>
+        </div>
+      </section>
+
+      {payout.rejectionReason !== "—" && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Rejection reason
+          </h3>
+          <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            {payout.rejectionReason}
+          </p>
+        </section>
+      )}
+
+      {payout.notes !== "—" && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900">Notes</h3>
+          <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            {payout.notes}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function ViewPayoutPanel({ open, onClose, payout }) {
   if (!payout) {
     return (
@@ -68,99 +168,7 @@ function ViewPayoutPanel({ open, onClose, payout }) {
         </button>
       }
     >
-      <div className="space-y-6">
-        <section className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">Amount</p>
-            <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-              {payout.amountLabel}
-            </p>
-            <p className="mt-1 text-sm text-slate-500">
-              {payout.method}
-              {payout.methodDetails !== "—" ? ` · ${payout.methodDetails}` : ""}
-            </p>
-          </div>
-          <span
-            className={`badge shrink-0 ring-1 ring-inset ${
-              statusStyles[payout.status] ?? statusStyles.Pending
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${statusDots[payout.status] ?? statusDots.Pending}`}
-              aria-hidden="true"
-            />
-            {payout.status}
-          </span>
-        </section>
-
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-slate-900">Driver</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block">
-              <span className={labelClass}>Full name</span>
-              <div className={valueClass}>{payout.driverName}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Phone</span>
-              <div className={valueClass}>{payout.driverPhone}</div>
-            </label>
-          </div>
-        </section>
-
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-slate-900">Payment</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block">
-              <span className={labelClass}>Method</span>
-              <div className={valueClass}>{payout.method}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Destination</span>
-              <div className={valueClass}>{payout.methodDetails}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Reference</span>
-              <div className={valueClass}>{payout.reference}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Requested</span>
-              <div className={valueClass}>{payout.requestedAt}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Processed</span>
-              <div className={valueClass}>{payout.processedAt}</div>
-            </label>
-            <label className="block">
-              <span className={labelClass}>Earnings period</span>
-              <div className={valueClass}>
-                {payout.periodStart === "—" && payout.periodEnd === "—"
-                  ? "—"
-                  : `${payout.periodStart} → ${payout.periodEnd}`}
-              </div>
-            </label>
-          </div>
-        </section>
-
-        {payout.rejectionReason !== "—" && (
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">
-              Rejection reason
-            </h3>
-            <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
-              {payout.rejectionReason}
-            </p>
-          </section>
-        )}
-
-        {payout.notes !== "—" && (
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">Notes</h3>
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">
-              {payout.notes}
-            </p>
-          </section>
-        )}
-      </div>
+      <PayoutDetails payout={payout} />
     </SidePanel>
   );
 }

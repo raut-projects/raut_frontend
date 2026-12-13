@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 
 import { useToast } from "@/components/toastContext";
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermissions } from "./usePermissions";
 import { queryKeys } from "@/lib/queryKeys";
 import { polledQueryOptions } from "@/lib/queryClient";
 import {
@@ -26,12 +28,23 @@ import type {
   StaffInvitationListParams,
   StaffInvitePayload,
   StaffListParams,
+  StaffMember,
 } from "@/types/staff";
 
 export function useStaff(params: StaffListParams) {
   return useQuery({
     queryKey: queryKeys.staff.list(params),
     queryFn: ({ signal }) => listStaff(params, { signal }),
+    placeholderData: keepPreviousData,
+    ...polledQueryOptions,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useStaffDirectory(params?: StaffListParams) {
+  return useQuery({
+    queryKey: queryKeys.staff.directory,
+    queryFn: ({ signal }) => listStaff(params ?? {}, { signal }),
     placeholderData: keepPreviousData,
     ...polledQueryOptions,
     refetchInterval: 60_000,

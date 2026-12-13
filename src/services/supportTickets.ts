@@ -10,6 +10,8 @@ import { API_ROUTES } from "@/lib/config";
 import {
   deriveTicketHistory,
   TICKET_STATUS_VALUES,
+  supportTicketCategoryLabel,
+  supportTicketCategoryValue,
 } from "@/lib/supportTickets";
 import type {
   SupportAgent,
@@ -172,7 +174,9 @@ export function mapSupportTicket(value: unknown): SupportTicket {
     subject: requiredText(record, "subject", "title"),
     description: text(firstValue(record, "description")) || undefined,
     requesterId: text(firstValue(record, "requester_id", "requesterId")),
-    category: text(firstValue(record, "category")) || "Other issue",
+    category: supportTicketCategoryLabel(
+      text(firstValue(record, "category")) || "Other issue",
+    ),
     priority: normalizePriority(record.priority),
     status: normalizeStatus(record.status),
     assigneeId,
@@ -202,6 +206,15 @@ const mapMessageRole = (value: unknown): SupportTicketMessage["role"] => {
   if (role === "driver") return "Driver";
   if (role === "rider" || role === "customer" || role === "passenger") {
     return "Rider";
+  }
+  if (role === "reporter" || role === "requester") return "Reporter";
+  if (
+    role === "agent" ||
+    role === "staff" ||
+    role === "support" ||
+    role === "admin"
+  ) {
+    return "Agent";
   }
   if (role === "bot" || role === "assistant") return "Bot";
   if (role === "system") return "System";
@@ -331,7 +344,7 @@ export async function listSupportTickets(
           : undefined,
       category:
         params.category && params.category !== "all"
-          ? params.category
+          ? supportTicketCategoryValue(params.category)
           : undefined,
       assigned_to:
         params.assignee &&
@@ -450,7 +463,7 @@ export async function getSupportTicketDetail(
 export async function createSupportTicket(input: CreateSupportTicketInput) {
   const data = await apiPost(API_ROUTES.supportTickets, {
     requester_id: input.requesterId.trim(),
-    category: input.category,
+    category: supportTicketCategoryValue(input.category),
     priority: input.priority,
     subject: input.subject.trim(),
     description: input.description.trim(),

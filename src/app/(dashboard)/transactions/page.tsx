@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
+import ViewTransactionPanel from "@/components/viewTransactionPanel";
 
 const statusStyles = {
   Pending: "bg-amber-50 text-amber-700 ring-amber-600/20",
@@ -65,6 +66,7 @@ function Transactions() {
   const [from, setFrom] = usePageViewField("transactions", "from");
   const [to, setTo] = usePageViewField("transactions", "to");
   const [page, setPage] = usePageViewField("transactions", "page");
+  const [viewTarget, setViewTarget] = useState(null);
 
   const params = { status, type, from, to, page, limit: PAGE_SIZE };
 
@@ -276,7 +278,19 @@ function Transactions() {
           { !isPending && !isError && (
             <TableBody>
               { transactions.map((transaction) => (
-                <TableRow key={ transaction.id }>
+                <TableRow
+                  key={ transaction.id }
+                  onClick={ () => setViewTarget(transaction) }
+                  onKeyDown={ (event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setViewTarget(transaction);
+                    }
+                  } }
+                  tabIndex={ 0 }
+                  className="cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-600"
+                >
                   <TableCell>
                     <span className="block max-w-20 truncate font-medium text-slate-900 sm:max-w-32 lg:max-w-none">
                       { transaction.reference }
@@ -380,6 +394,12 @@ function Transactions() {
           </div>
         </div>
       </div>
+
+      <ViewTransactionPanel
+        open={ Boolean(viewTarget) }
+        onClose={ () => setViewTarget(null) }
+        transactionId={ viewTarget?.id ?? null }
+      />
     </div>
   );
 }

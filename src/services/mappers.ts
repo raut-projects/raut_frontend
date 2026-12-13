@@ -379,9 +379,14 @@ export const mapDriver = (driver) => {
       driver?.full_name?.trim() || driver?.email?.trim() || "Unnamed driver",
     phone: driver?.phone ?? EMPTY,
     email: driver?.email ?? EMPTY,
+    profilePhotoUrl: firstDriverValue(
+      [driver, profile, personal],
+      ["profile_photo_url", "photo_url", "avatar_url"],
+    ),
     status: DRIVER_STATUS_LABELS[statusKey] ?? titleCase(statusKey),
     statusKey,
     rides: Number(driver?.total_rides ?? 0),
+    totalDrives: Number(driver?.total_drives ?? driver?.total_rides ?? 0),
     rating: Number(driver?.rating_avg ?? 0) || 0,
     ratingCount: Number(driver?.rating_count ?? 0),
     isActive: driver?.is_active !== false,
@@ -490,6 +495,7 @@ export const mapDocument = (document) => {
       : "No expiry",
     uploadedAt: formatDate(document?.created_at),
     reviewedAt: document?.reviewed_at ? formatDate(document.reviewed_at) : null,
+    reviewedById: document?.reviewed_by ?? null,
     reviewedBy:
       document?.reviewed_by_name ??
       document?.reviewer_name ??
@@ -741,6 +747,205 @@ export const mapRide = (ride) => {
     hasDispute: Boolean(ride?.has_dispute ?? ride?.hasDispute ?? ride?.dispute),
     disputeStatus: ride?.dispute_status ?? ride?.disputeStatus ?? null,
     disputeId: ride?.dispute_id ?? ride?.disputeId ?? null,
+  };
+};
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const nullableNumber = (value: unknown) => {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+};
+
+const nullableString = (value: unknown) => {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text ? text : null;
+};
+
+const displayOrEmpty = (value: unknown) => {
+  const text = nullableString(value);
+  return text ?? EMPTY;
+};
+
+const titleize = (value: unknown, fallback = EMPTY) => {
+  const text = nullableString(value);
+  return text ? titleCase(text) : fallback;
+};
+
+export const mapRideDetail = (raw) => {
+  const payload = asRecord(raw);
+  const ride =
+    asRecord(payload?.ride) ??
+    asRecord(payload?.item) ??
+    payload ??
+    {};
+  const pricing = asRecord(ride.pricing_breakdown);
+  const pricingBase = asRecord(pricing?.base_calculation);
+  const pricingFinancial = asRecord(pricing?.financial_summary);
+  const pricingReconciliation = asRecord(pricing?.reconciliation);
+
+  const statusKey = String(ride.status ?? "requested").toLowerCase();
+  const status = RIDE_STATUS_LABELS[statusKey] ?? titleCase(statusKey);
+  const mode = String(ride.mode ?? "").toLowerCase();
+  const modeLabel = mode ? titleCase(mode) : EMPTY;
+  const rideId = nullableString(ride.id);
+  const createdAt = nullableString(ride.created_at);
+  const requestedAt = nullableString(ride.requested_at);
+
+  const timelineSpecs = [
+    { key: "requested", label: "Ride Requested", value: ride.requested_at },
+    { key: "accepted", label: "Ride Accepted", value: ride.accepted_at },
+    { key: "arrived", label: "Driver Arrived", value: ride.arrived_at },
+    { key: "picked_up", label: "Passenger Picked Up", value: ride.picked_up_at },
+    { key: "dropped_off", label: "Passenger Dropped Off", value: ride.dropped_off_at },
+    { key: "completed", label: "Ride Completed", value: ride.completed_at },
+    { key: "cancelled", label: "Ride Cancelled", value: ride.cancelled_at },
+  ];
+
+  const timelineEvents = timelineSpecs.map((item) => {
+    const at = nullableString(item.value);
+    const atLabel = at ? formatDateTime(at) : "Unavailable";
+    const cancelled = item.key === "cancelled";
+    const state: "complete" | "pending" | "cancelled" | "unavailable" =
+      cancelled
+        ? statusKey === "cancelled" || Boolean(at)
+          ? "cancelled"
+          : "unavailable"
+        : at
+          ? "complete"
+          : "pending";
+    return { key: item.key, label: item.label, at, atLabel, state };
+  });
+
+  const financial = {
+    riderPayableTzs: nullableNumber(ride.rider_payable_tzs),
+    driverEarningTzs: nullableNumber(ride.driver_earning_tzs),
+    platformCommissionTzs: nullableNumber(ride.platform_commission_tzs),
+    platformSubsidyTzs: nullableNumber(ride.platform_subsidy_tzs),
+    promoDiscountTzs: nullableNumber(ride.promo_discount_tzs),
+    latraLevyTzs: nullableNumber(ride.latra_levy_tzs),
+  };
+
+  return {
+    overview: {
+      id: rideId,
+      displayId: shortId(rideId, "RID"),
+      status,
+      statusKey,
+      mode,
+      modeLabel,
+      seatsRequested: Number(ride.seats_requested ?? 0) || 0,
+      isShared: Boolean(ride.is_shared),
+      createdAt,
+      createdAtLabel: createdAt ? formatDateTime(createdAt) : EMPTY,
+      requestedAt,
+      requestedAtLabel: requestedAt ? formatDateTime(requestedAt) : EMPTY,
+    },
+    rider: {
+      id: nullableString(ride.rider_id),
+      name: displayOrEmpty(ride.rider_name),
+      phone: displayOrEmpty(ride.rider_phone),
+    },
+    driver: {
+      id: nullableString(ride.driver_id),
+      assignedId: nullableString(ride.assigned_driver_id),
+      name: nullableString(ride.driver_name),
+      phone: nullableString(ride.driver_phone),
+      isAssigned: Boolean(nullableString(ride.driver_id) ?? nullableString(ride.driver_name)),
+      vehicleId: nullableString(ride.vehicle_id),
+      vehicleMake: nullableString(ride.vehicle_make),
+      vehicleModel: nullableString(ride.vehicle_model),
+      vehiclePlate: nullableString(ride.vehicle_plate),
+      vehicleType: nullableString(ride.vehicle_type),
+    },
+    journey: {
+      pickupName: displayOrEmpty(ride.pickup_name),
+      dropoffName: displayOrEmpty(ride.dropoff_name),
+      pickupLat: nullableNumber(ride.pickup_lat),
+      pickupLng: nullableNumber(ride.pickup_lng),
+      dropoffLat: nullableNumber(ride.dropoff_lat),
+      dropoffLng: nullableNumber(ride.dropoff_lng),
+      routeId: nullableString(ride.route_id),
+      driverRoutePolyline: nullableString(ride.driver_route_polyline),
+      driverRouteUpdatedAt: nullableString(ride.driver_route_updated_at),
+    },
+    financial,
+    payment: {
+      method: titleize(ride.payment_method),
+      status: titleize(ride.payment_status),
+    },
+    pricingBreakdown: pricing
+      ? {
+          source: nullableString(pricing.source),
+          quoteId: nullableString(pricing.quote_id),
+          rideType: nullableString(pricing.ride_type),
+          schemaVersion: nullableNumber(pricing.schema_version),
+          calculationTimestamp: nullableString(pricing.calculation_timestamp),
+          baseCalculation: pricingBase
+            ? {
+                vehicleType: nullableString(pricingBase.vehicle_type),
+                fareAmountTzs: nullableNumber(pricingBase.fare_amount_tzs),
+                platformFeeTzs: nullableNumber(pricingBase.platform_fee_tzs),
+                driverEarningTzs: nullableNumber(pricingBase.driver_earning_tzs),
+                segmentDistanceM: nullableNumber(pricingBase.segment_distance_m),
+              }
+            : null,
+          financialSummary: pricingFinancial
+            ? {
+                riderPayableTzs: nullableNumber(pricingFinancial.rider_payable_tzs),
+                driverEarningTzs: nullableNumber(pricingFinancial.driver_earning_tzs),
+                platformCommissionTzs: nullableNumber(pricingFinancial.platform_commission_tzs),
+                platformSubsidyTzs: nullableNumber(pricingFinancial.platform_subsidy_tzs),
+                promoDiscountTzs: nullableNumber(pricingFinancial.promo_discount_tzs),
+                latraLevyTzs: nullableNumber(pricingFinancial.latra_levy_tzs),
+              }
+            : null,
+          reconciliation: pricingReconciliation
+            ? {
+                balanced:
+                  typeof pricingReconciliation.balanced === "boolean"
+                    ? pricingReconciliation.balanced
+                    : null,
+                equation: nullableString(pricingReconciliation.equation),
+                leftSide: nullableNumber(pricingReconciliation.left_side),
+                rightSide: nullableNumber(pricingReconciliation.right_side),
+              }
+            : null,
+          promotionsApplied: Array.isArray(pricing.promotions_applied)
+            ? pricing.promotions_applied
+            : [],
+        }
+      : null,
+    timeline: {
+      events: timelineEvents,
+      cancelledBy: nullableString(ride.cancelled_by),
+      cancellationReason: nullableString(ride.cancellation_reason),
+    },
+    compliance: {
+      latraSubmitted:
+        typeof ride.latra_submitted === "boolean" ? ride.latra_submitted : null,
+      latraSubmittedAt: nullableString(ride.latra_submitted_at),
+      latraSubmissionStatus: nullableString(ride.latra_submission_status),
+      latraReferenceNumber: nullableString(ride.latra_reference_number),
+      latraErrorMessage: nullableString(ride.latra_error_message),
+    },
+    technical: {
+      quoteId: nullableString(ride.quote_id),
+      parentRideId: nullableString(ride.parent_ride_id),
+      shareCode: nullableString(ride.share_code),
+      coRiders: ride.co_riders ?? null,
+      isShared: Boolean(ride.is_shared),
+      seatsRequested: Number(ride.seats_requested ?? 0) || 0,
+      routeId: nullableString(ride.route_id),
+      driverRoutePolyline: nullableString(ride.driver_route_polyline),
+      driverRouteUpdatedAt: nullableString(ride.driver_route_updated_at),
+    },
+    raw: ride,
   };
 };
 
@@ -1565,5 +1770,195 @@ export const mapStaffMember = (raw): StaffMember => {
     isActive,
     status,
     assignments,
+  };
+};
+
+const bandoString = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value) : "";
+
+const bandoNumber = (value: unknown) => {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
+export const mapBandoPlan = (raw: unknown) => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  return {
+    id: bandoString(source.id),
+    code: bandoString(source.code),
+    name: bandoString(source.name),
+    description: bandoString(source.description),
+    period: bandoString(source.period),
+    duration_hours: bandoNumber(source.duration_hours),
+    price_tzs: bandoNumber(source.price_tzs),
+    vehicle_type: bandoString(source.vehicle_type),
+    daily_commission_cap_tzs: bandoNumber(source.daily_commission_cap_tzs),
+    is_active: Boolean(source.is_active),
+    display_order: bandoNumber(source.display_order),
+  };
+};
+
+export const mapBandoPlans = (raw: unknown) => {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray(source.data)
+      ? source.data
+      : Array.isArray(source.items)
+        ? source.items
+        : Array.isArray(source.results)
+          ? source.results
+          : Array.isArray(source.plans)
+            ? source.plans
+            : [];
+  return list.map(mapBandoPlan).filter((plan) => Boolean(plan.id || plan.code));
+};
+
+export const mapLatraSubmission = (raw) => {
+  const source = raw?.submission ?? raw ?? {};
+  return {
+    ...source,
+    id: source.id ?? source.submission_id ?? null,
+    submissionType: source.submission_type ?? source.submissionType ?? source.type ?? "unknown",
+    entityId: source.entity_id ?? source.entityId ?? null,
+    status: source.status ?? null,
+    submittedAt: source.submitted_at ?? source.submittedAt ?? null,
+    completedAt: source.completed_at ?? source.completedAt ?? null,
+    referenceNumber: source.reference_number ?? source.referenceNumber ?? null,
+    errorMessage: source.error_message ?? source.errorMessage ?? null,
+    message: source.message ?? null,
+  };
+};
+
+export const mapLatraLevyOutstanding = (raw) => {
+  const source = raw?.outstanding ?? raw ?? {};
+  return {
+    ...source,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    totalRemittedTzs: source.total_remitted_tzs ?? source.totalRemittedTzs ?? null,
+    outstandingLiabilityTzs:
+      source.outstanding_liability_tzs ?? source.outstandingLiabilityTzs ?? null,
+    asOfTimestamp: source.as_of_timestamp ?? source.asOfTimestamp ?? null,
+  };
+};
+
+export const mapLatraLevyPeriodPoint = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    period: String(source.period ?? source.period_key ?? ""),
+    label: String(source.label ?? source.period_label ?? source.period ?? ""),
+    startDate: source.start_date ?? source.startDate ?? null,
+    endDate: source.end_date ?? source.endDate ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+  };
+};
+
+export const mapLatraRemittanceRide = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    rideId: source.ride_id ?? source.rideId ?? null,
+    completedAt: source.completed_at ?? source.completedAt ?? null,
+    fareTzs: source.fare_tzs ?? source.fareTzs ?? null,
+    levyTzs: source.levy_tzs ?? source.levyTzs ?? null,
+    paymentMethod: source.payment_method ?? source.paymentMethod ?? null,
+  };
+};
+
+export const mapLatraRemittance = (raw) => {
+  const source = raw?.remittance ?? raw?.batch ?? raw ?? {};
+  const rides = Array.isArray(source.rides) ? source.rides : [];
+  return {
+    ...source,
+    remittanceId: source.remittance_id ?? source.remittanceId ?? source.id ?? null,
+    reference: source.reference ?? source.payment_reference ?? null,
+    status: source.status ?? "unknown",
+    periodStart: source.period_start ?? source.periodStart ?? null,
+    periodEnd: source.period_end ?? source.periodEnd ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? rides.length),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    notes: source.notes ?? null,
+    createdAt: source.created_at ?? source.createdAt ?? null,
+    updatedAt: source.updated_at ?? source.updatedAt ?? null,
+    paidAt: source.paid_at ?? source.paidAt ?? null,
+    paymentReference: source.payment_reference ?? source.paymentReference ?? null,
+    paymentMethod: source.payment_method ?? source.paymentMethod ?? null,
+    receiptUrl: source.receipt_url ?? source.receiptUrl ?? null,
+    verifiedAt: source.verified_at ?? source.verifiedAt ?? null,
+  };
+};
+
+export const mapLatraRemittanceDetail = (raw) => {
+  const remittance = mapLatraRemittance(raw);
+  const source = raw?.remittance ?? raw?.batch ?? raw ?? {};
+  const rides = Array.isArray(source.rides)
+    ? source.rides
+    : Array.isArray(source.items)
+      ? source.items
+      : [];
+  return { ...remittance, rides: rides.map(mapLatraRemittanceRide) };
+};
+
+export const mapLatraQuarterlyBreakdown = (raw) => {
+  const source = raw ?? {};
+  return {
+    ...source,
+    key: source.key ?? source.month ?? source.mode ?? null,
+    label: String(source.label ?? source.name ?? source.key ?? ""),
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+  };
+};
+
+export const mapLatraLevyQuarterlySummary = (raw) => {
+  const source = raw?.quarter ?? raw ?? {};
+  const byMonth = Array.isArray(source.by_month)
+    ? source.by_month
+    : Array.isArray(source.byMonth)
+      ? source.byMonth
+      : [];
+  const byMode = Array.isArray(source.by_mode)
+    ? source.by_mode
+    : Array.isArray(source.byMode)
+      ? source.byMode
+      : [];
+  return {
+    ...source,
+    quarter: Number(source.quarter ?? 0) || null,
+    quarterLabel: source.quarter_label ?? source.quarterLabel ?? null,
+    fiscalYear: source.fiscal_year ?? source.fiscalYear ?? null,
+    label: source.label ?? null,
+    startDate: source.start_date ?? source.startDate ?? null,
+    endDate: source.end_date ?? source.endDate ?? null,
+    ridesCount: Number(source.rides_count ?? source.ridesCount ?? 0),
+    totalLevyTzs: source.total_levy_tzs ?? source.totalLevyTzs ?? null,
+    mobileMoneyLevyTzs: source.mobile_money_levy_tzs ?? source.mobileMoneyLevyTzs ?? null,
+    cashLevyTzs: source.cash_levy_tzs ?? source.cashLevyTzs ?? null,
+    byMonth: byMonth.map(mapLatraQuarterlyBreakdown),
+    byMode: byMode.map(mapLatraQuarterlyBreakdown),
+  };
+};
+
+export const mapLatraLevyQuarterlyHistory = (raw) => {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const list = Array.isArray(raw)
+    ? raw
+    : [source.quarters, source.items, source.results, source.periods, source.data]
+        .find((value) => Array.isArray(value)) ?? [];
+  return {
+    ...source,
+    quarters: list.map(mapLatraLevyQuarterlySummary),
+    total: Number(source.total ?? list.length),
   };
 };

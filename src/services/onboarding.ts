@@ -8,18 +8,25 @@
  * - POST /drivers/onboarding/complete
  */
 
-import { API_BASE_URL } from '../lib/config';
+import { API_BASE_URL } from "../lib/config";
+import type {
+  OnboardingUsersResponse,
+  OnboardingStatsResponse,
+  OnboardingCategory,
+} from "../types/onboarding";
+import { apiGet } from "./api";
+import { API_ROUTES } from "../lib/config";
 
 /**
  * Map frontend document names to backend doc_type enum values
  */
 const DOC_TYPE_MAP: Record<string, string> = {
-  profilePhoto: 'profile_photo',
-  licensePhoto: 'license',
-  ninPhoto: 'nin',
-  vehicleRegistration: 'registration',
-  insuranceCertificate: 'insurance',
-  vehiclePhoto: 'vehicle_photo',
+  profilePhoto: "profile_photo",
+  licensePhoto: "license",
+  ninPhoto: "nin",
+  vehicleRegistration: "registration",
+  insuranceCertificate: "insurance",
+  vehiclePhoto: "vehicle_photo",
 };
 
 interface OnboardingData {
@@ -48,7 +55,7 @@ interface OnboardingData {
     model: string;
     year: string;
     color: string;
-    vehicleType: 'car' | 'bajaj' | 'bodaboda';
+    vehicleType: "car" | "bajaj" | "bodaboda";
     seats: number;
     insurancePolicyNumber: string;
     insuranceExpiryDate: string;
@@ -78,23 +85,23 @@ async function uploadDocument(
   file: File,
   fieldName: string,
   vehicleId?: string,
-  expiresAt?: string
+  expiresAt?: string,
 ): Promise<string> {
   const formData = new FormData();
-  formData.append('file', file);
-  formData.append('doc_type', DOC_TYPE_MAP[fieldName] || fieldName);
+  formData.append("file", file);
+  formData.append("doc_type", DOC_TYPE_MAP[fieldName] || fieldName);
 
   if (vehicleId) {
-    formData.append('vehicle_id', vehicleId);
+    formData.append("vehicle_id", vehicleId);
   }
 
   if (expiresAt) {
-    formData.append('expires_at', expiresAt);
+    formData.append("expires_at", expiresAt);
   }
 
   const token = getAuthToken();
   const response = await fetch(`${API_BASE_URL}/drivers/documents`, {
-    method: 'POST',
+    method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -103,7 +110,9 @@ async function uploadDocument(
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.detail || error.message || 'Failed to upload document');
+    throw new Error(
+      error.detail || error.message || "Failed to upload document",
+    );
   }
 
   const data = await response.json();
@@ -128,9 +137,9 @@ export async function submitOnboarding(data: OnboardingData) {
     // Step 1: Register as driver
     // POST /drivers/register
     let registerResponse = await fetch(`${API_BASE_URL}/drivers/register`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({}),
@@ -138,7 +147,9 @@ export async function submitOnboarding(data: OnboardingData) {
 
     if (!registerResponse.ok) {
       const error = await registerResponse.json();
-      throw new Error(error.detail || error.message || 'Failed to register as driver');
+      throw new Error(
+        error.detail || error.message || "Failed to register as driver",
+      );
     }
 
     // Step 2: Create vehicle
@@ -156,9 +167,9 @@ export async function submitOnboarding(data: OnboardingData) {
     };
 
     const vehicleResponse = await fetch(`${API_BASE_URL}/drivers/vehicles`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(vehiclePayload),
@@ -166,7 +177,9 @@ export async function submitOnboarding(data: OnboardingData) {
 
     if (!vehicleResponse.ok) {
       const error = await vehicleResponse.json();
-      throw new Error(error.detail || error.message || 'Failed to create vehicle');
+      throw new Error(
+        error.detail || error.message || "Failed to create vehicle",
+      );
     }
 
     const vehicleData = await vehicleResponse.json();
@@ -178,41 +191,47 @@ export async function submitOnboarding(data: OnboardingData) {
 
     // User documents (no vehicle_id)
     if (data.documents.profilePhoto) {
-      uploadPromises.push(uploadDocument(data.documents.profilePhoto, 'profilePhoto'));
+      uploadPromises.push(
+        uploadDocument(data.documents.profilePhoto, "profilePhoto"),
+      );
     }
     if (data.documents.licensePhoto) {
       uploadPromises.push(
         uploadDocument(
           data.documents.licensePhoto,
-          'licensePhoto',
+          "licensePhoto",
           undefined,
-          data.driverInfo.licenseExpiryDate
-        )
+          data.driverInfo.licenseExpiryDate,
+        ),
       );
     }
     if (data.documents.ninPhoto) {
-      uploadPromises.push(uploadDocument(data.documents.ninPhoto, 'ninPhoto'));
+      uploadPromises.push(uploadDocument(data.documents.ninPhoto, "ninPhoto"));
     }
 
     // Vehicle documents (with vehicle_id)
     if (data.documents.vehicleRegistration) {
       uploadPromises.push(
-        uploadDocument(data.documents.vehicleRegistration, 'vehicleRegistration', vehicleId)
+        uploadDocument(
+          data.documents.vehicleRegistration,
+          "vehicleRegistration",
+          vehicleId,
+        ),
       );
     }
     if (data.documents.insuranceCertificate) {
       uploadPromises.push(
         uploadDocument(
           data.documents.insuranceCertificate,
-          'insuranceCertificate',
+          "insuranceCertificate",
           vehicleId,
-          data.vehicleInfo.insuranceExpiryDate
-        )
+          data.vehicleInfo.insuranceExpiryDate,
+        ),
       );
     }
     if (data.documents.vehiclePhoto) {
       uploadPromises.push(
-        uploadDocument(data.documents.vehiclePhoto, 'vehiclePhoto', vehicleId)
+        uploadDocument(data.documents.vehiclePhoto, "vehiclePhoto", vehicleId),
       );
     }
 
@@ -223,23 +242,25 @@ export async function submitOnboarding(data: OnboardingData) {
     const completeResponse = await fetch(
       `${API_BASE_URL}/drivers/onboarding/complete`,
       {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
     );
 
     if (!completeResponse.ok) {
       const error = await completeResponse.json();
-      throw new Error(error.detail || error.message || 'Failed to complete onboarding');
+      throw new Error(
+        error.detail || error.message || "Failed to complete onboarding",
+      );
     }
 
     const result = await completeResponse.json();
     return result.data;
   } catch (error) {
-    console.error('Onboarding submission error:', error);
+    console.error("Onboarding submission error:", error);
     throw error;
   }
 }
@@ -254,14 +275,39 @@ export async function submitOnboarding(data: OnboardingData) {
 function getAuthToken(): string | null {
   // First check URL params (passed from Flutter WebView)
   const urlParams = new URLSearchParams(window.location.search);
-  const tokenFromUrl = urlParams.get('token');
+  const tokenFromUrl = urlParams.get("token");
 
   if (tokenFromUrl) {
     // Store token in localStorage for subsequent requests
-    localStorage.setItem('auth_token', tokenFromUrl);
+    localStorage.setItem("auth_token", tokenFromUrl);
     return tokenFromUrl;
   }
 
   // Fallback to localStorage
-  return localStorage.getItem('auth_token');
+  return localStorage.getItem("auth_token");
+}
+
+// onBoardingStats service for the driver and rider onboarding stats
+export interface GetOnboardingUsersParams {
+  category: OnboardingCategory;
+  page?: number;
+  page_size?: number;
+}
+
+//Get onboarding stats for the driver and rider onboarding stats
+export async function getOnboardingStats(
+  options: { signal?: AbortSignal } = {},
+): Promise<OnboardingStatsResponse> {
+  return apiGet(API_ROUTES.onboardingStats, { signal: options.signal });
+}
+
+// get onboarding users
+export async function getOnboardingUsers(
+  params: GetOnboardingUsersParams,
+  options: { signal?: AbortSignal } = {},
+): Promise<OnboardingUsersResponse> {
+  return apiGet(API_ROUTES.onboardingUsers, {
+    params: params as unknown as Record<string, unknown>,
+    signal: options.signal,
+  });
 }

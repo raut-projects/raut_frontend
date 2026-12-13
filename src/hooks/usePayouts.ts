@@ -6,6 +6,7 @@
 import { useCallback, useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
+  getPayoutDetail,
   getPayoutFailureCounts,
   listPendingPayoutBatch,
   listPayoutBatchProcessing,
@@ -23,6 +24,16 @@ export function usePayouts(params) {
     queryKey: queryKeys.payouts.list(params),
     queryFn: ({ signal }) => listPayouts(params, { signal }),
     placeholderData: keepPreviousData,
+    ...polledQueryOptions,
+    refetchInterval: 30_000,
+  });
+}
+
+export function usePayoutDetail(payoutId?: string | null) {
+  return useQuery({
+    queryKey: queryKeys.payouts.detail(String(payoutId ?? "")),
+    queryFn: ({ signal }) => getPayoutDetail(String(payoutId), { signal }),
+    enabled: Boolean(payoutId),
     ...polledQueryOptions,
     refetchInterval: 30_000,
   });

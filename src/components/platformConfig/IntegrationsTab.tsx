@@ -247,7 +247,7 @@ export function IntegrationsTab() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <ConfigCard
         title="Integrations"
         description="Third-party services the platform depends on. Status is derived from the frontend environment."

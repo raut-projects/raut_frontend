@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
   Clock3,
   Database,
   Server,
@@ -23,6 +22,12 @@ import {
 
 import { AnalyticsCard } from "@/components/analytics/AnalyticsCard";
 import { ChartTooltip } from "@/components/analytics/ChartTooltip";
+import { BackgroundJobsTable } from "@/components/systemHealth/BackgroundJobsTable";
+import {
+  formatHealthSampleTime,
+  ServiceStatusBadge,
+} from "@/components/systemHealth/healthBadges";
+import { RecentIncidentsList } from "@/components/systemHealth/RecentIncidentsList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   axisProps,
@@ -33,36 +38,13 @@ import {
 import {
   HEALTH_PERIODS,
   HEALTH_SAMPLED_AT,
-  HEALTH_STATUS_LABELS,
-  JOB_STATUS_LABELS,
   MOCK_HEALTH_INCIDENTS,
   MOCK_HEALTH_JOBS,
   MOCK_HEALTH_SERVICES,
   MOCK_HEALTH_TRENDS,
   type HealthPeriod,
   type HealthService,
-  type HealthStatus,
-  type IncidentStatus,
-  type JobStatus,
 } from "@/lib/systemHealth";
-
-const serviceStatusStyles: Record<HealthStatus, string> = {
-  healthy: "bg-emerald-50 text-emerald-800",
-  degraded: "bg-amber-50 text-amber-800",
-  outage: "bg-rose-50 text-rose-800",
-};
-
-const jobStatusStyles: Record<JobStatus, string> = {
-  healthy: "bg-emerald-50 text-emerald-800",
-  delayed: "bg-amber-50 text-amber-800",
-  attention: "bg-rose-50 text-rose-800",
-};
-
-const incidentStatusStyles: Record<IncidentStatus, string> = {
-  Investigating: "bg-rose-50 text-rose-800",
-  Monitoring: "bg-amber-50 text-amber-800",
-  Resolved: "bg-slate-100 text-slate-600",
-};
 
 const serviceIcons: Record<string, typeof Server> = {
   "api-gateway": Server,
@@ -81,36 +63,6 @@ const periodSubtitle: Record<HealthPeriod, string> = {
   "30d": "Sampled across the last 30 days",
 };
 
-const formatSampleTime = (value: string) =>
-  new Intl.DateTimeFormat("en-TZ", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Africa/Dar_es_Salaam",
-  }).format(new Date(value));
-
-function StatusBadge({ status }: { status: HealthStatus }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${serviceStatusStyles[status]}`}
-    >
-      <span
-        className={`size-1.5 rounded-full ${
-          status === "healthy"
-            ? "bg-emerald-500"
-            : status === "degraded"
-              ? "bg-amber-500"
-              : "bg-rose-500"
-        }`}
-        aria-hidden="true"
-      />
-      {HEALTH_STATUS_LABELS[status]}
-    </span>
-  );
-}
-
 function ServiceHealthTable({ services }: { services: HealthService[] }) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
@@ -124,8 +76,8 @@ function ServiceHealthTable({ services }: { services: HealthService[] }) {
           </p>
         </div>
         <p className="text-xs text-slate-500">
-          {services.filter((service) => service.status === "healthy").length} of{" "}
-          {services.length} operational
+          { services.filter((service) => service.status === "healthy").length } of{ " " }
+          { services.length } operational
         </p>
       </div>
 
@@ -144,11 +96,11 @@ function ServiceHealthTable({ services }: { services: HealthService[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {services.map((service) => {
+          { services.map((service) => {
             const Icon = serviceIcons[service.id] ?? Server;
 
             return (
-              <TableRow key={service.id}>
+              <TableRow key={ service.id }>
                 <TableCell className="whitespace-normal">
                   <div className="flex min-w-44 items-start gap-3">
                     <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
@@ -156,29 +108,29 @@ function ServiceHealthTable({ services }: { services: HealthService[] }) {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-medium text-slate-800">
-                        {service.name}
+                        { service.name }
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
-                        {service.description}
+                        { service.description }
                       </span>
                     </span>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={service.status} />
+                  <ServiceStatusBadge status={ service.status } />
                 </TableCell>
                 <TableCell className="text-right font-medium tabular-nums text-slate-700">
-                  {service.latencyMs} ms
+                  { service.latencyMs } ms
                 </TableCell>
                 <TableCell className="hidden text-right font-medium tabular-nums text-slate-700 sm:table-cell">
-                  {service.uptimePercent.toFixed(2)}%
+                  { service.uptimePercent.toFixed(2) }%
                 </TableCell>
                 <TableCell className="hidden text-right text-xs text-slate-500 lg:table-cell">
-                  {service.region}
+                  { service.region }
                 </TableCell>
               </TableRow>
             );
-          })}
+          }) }
         </TableBody>
       </Table>
     </div>
@@ -191,27 +143,27 @@ function LatencyChart({ period }: { period: HealthPeriod }) {
   return (
     <AnalyticsCard
       title="API latency"
-      subtitle={periodSubtitle[period]}
+      subtitle={ periodSubtitle[period] }
       badge="ms"
-      height={220}
+      height={ 220 }
     >
       <div
         role="img"
-        aria-label={`Illustrative API latency trend for ${periodSubtitle[period]}`}
+        aria-label={ `Illustrative API latency trend for ${periodSubtitle[period]}` }
       >
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={data} margin={chartMargin}>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="label" {...axisProps} minTickGap={18} />
+        <ResponsiveContainer width="100%" height={ 220 }>
+          <LineChart data={ data } margin={ chartMargin }>
+            <CartesianGrid { ...gridProps } />
+            <XAxis dataKey="label" { ...axisProps } minTickGap={ 18 } />
             <YAxis
-              {...axisProps}
-              width={42}
-              tickFormatter={(value: number) => `${value} ms`}
+              { ...axisProps }
+              width={ 42 }
+              tickFormatter={ (value: number) => `${value} ms` }
             />
             <Tooltip
               content={
                 <ChartTooltip
-                  formatter={(value) => `${Math.round(Number(value))} ms`}
+                  formatter={ (value) => `${Math.round(Number(value))} ms` }
                 />
               }
             />
@@ -219,10 +171,10 @@ function LatencyChart({ period }: { period: HealthPeriod }) {
               type="monotone"
               dataKey="latencyMs"
               name="Latency"
-              stroke={chartColors.sky}
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 4, strokeWidth: 0 }}
+              stroke={ chartColors.sky }
+              strokeWidth={ 2.5 }
+              dot={ false }
+              activeDot={ { r: 4, strokeWidth: 0 } }
             />
           </LineChart>
         </ResponsiveContainer>
@@ -237,28 +189,28 @@ function AvailabilityChart({ period }: { period: HealthPeriod }) {
   return (
     <AnalyticsCard
       title="Service availability"
-      subtitle={periodSubtitle[period]}
+      subtitle={ periodSubtitle[period] }
       badge="%"
-      height={220}
+      height={ 220 }
     >
       <div
         role="img"
-        aria-label={`Illustrative service availability trend for ${periodSubtitle[period]}`}
+        aria-label={ `Illustrative service availability trend for ${periodSubtitle[period]}` }
       >
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={data} margin={chartMargin}>
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="label" {...axisProps} minTickGap={18} />
+        <ResponsiveContainer width="100%" height={ 220 }>
+          <LineChart data={ data } margin={ chartMargin }>
+            <CartesianGrid { ...gridProps } />
+            <XAxis dataKey="label" { ...axisProps } minTickGap={ 18 } />
             <YAxis
-              {...axisProps}
-              width={54}
-              domain={[99.7, 100]}
-              tickFormatter={(value: number) => `${Number(value).toFixed(2)}%`}
+              { ...axisProps }
+              width={ 54 }
+              domain={ [99.7, 100] }
+              tickFormatter={ (value: number) => `${Number(value).toFixed(2)}%` }
             />
             <Tooltip
               content={
                 <ChartTooltip
-                  formatter={(value) => `${Number(value).toFixed(2)}%`}
+                  formatter={ (value) => `${Number(value).toFixed(2)}%` }
                 />
               }
             />
@@ -266,10 +218,10 @@ function AvailabilityChart({ period }: { period: HealthPeriod }) {
               type="monotone"
               dataKey="availabilityPercent"
               name="Availability"
-              stroke={chartColors.emerald}
-              strokeWidth={2.5}
-              dot={false}
-              activeDot={{ r: 4, strokeWidth: 0 }}
+              stroke={ chartColors.emerald }
+              strokeWidth={ 2.5 }
+              dot={ false }
+              activeDot={ { r: 4, strokeWidth: 0 } }
             />
           </LineChart>
         </ResponsiveContainer>
@@ -293,20 +245,19 @@ function SystemHealthPage() {
     ) / MOCK_HEALTH_SERVICES.length;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
             System Health
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-            Service availability, performance, background jobs and recent
-            incidents.
+            Service availability, performance and health summary.
           </p>
         </div>
         <span className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
           <Clock3 className="size-3.5 text-slate-400" aria-hidden="true" />
-          Sample snapshot · {formatSampleTime(HEALTH_SAMPLED_AT)} EAT
+          Sample snapshot · { formatHealthSampleTime(HEALTH_SAMPLED_AT) } EAT
         </span>
       </header>
 
@@ -337,21 +288,21 @@ function SystemHealthPage() {
             <div>
               <p className="text-xs font-medium text-slate-500">Services</p>
               <p className="mt-1 text-base font-semibold tabular-nums text-slate-900">
-                {healthyServices}/{MOCK_HEALTH_SERVICES.length}
+                { healthyServices }/{ MOCK_HEALTH_SERVICES.length }
               </p>
               <p className="text-xs text-slate-500">operational</p>
             </div>
             <div>
               <p className="text-xs font-medium text-slate-500">30-day uptime</p>
               <p className="mt-1 text-base font-semibold tabular-nums text-slate-900">
-                {averageUptime.toFixed(2)}%
+                { averageUptime.toFixed(2) }%
               </p>
               <p className="text-xs text-slate-500">service average</p>
             </div>
             <div>
               <p className="text-xs font-medium text-slate-500">Jobs healthy</p>
               <p className="mt-1 text-base font-semibold tabular-nums text-slate-900">
-                {healthyJobs}/{MOCK_HEALTH_JOBS.length}
+                { healthyJobs }/{ MOCK_HEALTH_JOBS.length }
               </p>
               <p className="text-xs text-slate-500">latest sample</p>
             </div>
@@ -374,154 +325,37 @@ function SystemHealthPage() {
             aria-label="Select trend period"
             className="inline-flex w-fit rounded-lg border border-slate-200 bg-white p-1"
           >
-            {HEALTH_PERIODS.map((option) => {
+            { HEALTH_PERIODS.map((option) => {
               const selected = option.value === period;
 
               return (
                 <button
-                  key={option.value}
+                  key={ option.value }
                   type="button"
-                  aria-pressed={selected}
-                  onClick={() => setPeriod(option.value)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600 ${
-                    selected
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
+                  aria-pressed={ selected }
+                  onClick={ () => setPeriod(option.value) }
+                  className={ `rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600 ${selected
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }` }
                 >
-                  {option.label}
+                  { option.label }
                 </button>
               );
-            })}
+            }) }
           </div>
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
-          <LatencyChart period={period} />
-          <AvailabilityChart period={period} />
+          <LatencyChart period={ period } />
+          <AvailabilityChart period={ period } />
         </div>
       </section>
 
-      <ServiceHealthTable services={MOCK_HEALTH_SERVICES} />
+      <ServiceHealthTable services={ MOCK_HEALTH_SERVICES } />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-          <div className="flex items-end justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Background jobs
-              </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Latest example runs from scheduled platform work.
-              </p>
-            </div>
-            <Workflow
-              className="size-4 shrink-0 text-slate-400"
-              aria-hidden="true"
-            />
-          </div>
-          <Table>
-            <TableHeader className="bg-slate-50 [&_tr]:border-slate-200">
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Job</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">
-                  Last run
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {MOCK_HEALTH_JOBS.map((job) => (
-                <TableRow key={job.id}>
-                  <TableCell className="whitespace-normal">
-                    <span className="block font-medium text-slate-800">
-                      {job.name}
-                    </span>
-                    <span className="mt-0.5 block max-w-sm text-xs leading-5 text-slate-500">
-                      {job.description}
-                    </span>
-                    <span className="mt-1 block text-xs text-slate-500 sm:hidden">
-                      {job.lastRun} · {job.duration}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${jobStatusStyles[job.status]}`}
-                    >
-                      {JOB_STATUS_LABELS[job.status]}
-                    </span>
-                    <span className="mt-1 block max-w-48 text-xs leading-5 text-slate-500">
-                      {job.note}
-                    </span>
-                  </TableCell>
-                  <TableCell className="hidden text-right sm:table-cell">
-                    <span className="block text-xs font-medium text-slate-700">
-                      {job.lastRun}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">
-                      {job.duration}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-          <div className="flex items-end justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900">
-                Recent incidents
-              </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Illustrative service events and their current state.
-              </p>
-            </div>
-            <CheckCircle2
-              className="size-4 shrink-0 text-slate-400"
-              aria-hidden="true"
-            />
-          </div>
-          <ol className="divide-y divide-slate-100">
-            {MOCK_HEALTH_INCIDENTS.map((incident) => (
-              <li key={incident.id} className="px-4 py-4 sm:px-5">
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                      incident.status === "Resolved"
-                        ? "bg-slate-300"
-                        : incident.severity === "Major"
-                          ? "bg-rose-500"
-                          : "bg-amber-500"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        {incident.title}
-                      </h4>
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[0.65rem] font-semibold ${incidentStatusStyles[incident.status]}`}
-                      >
-                        {incident.status}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs font-medium text-slate-600">
-                      {incident.service} · {incident.severity} · {incident.startedAt}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">
-                      {incident.summary}
-                    </p>
-                    <p className="mt-2 text-xs text-slate-400">
-                      Duration: {incident.duration}
-                    </p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <BackgroundJobsTable jobs={ MOCK_HEALTH_JOBS } compact />
+        <RecentIncidentsList incidents={ MOCK_HEALTH_INCIDENTS } compact />
       </div>
     </div>
   );

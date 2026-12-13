@@ -5,7 +5,11 @@
  * invalidation. Collaborates with queryKeys, the toast context and the
  * adminActions/documents/payouts service modules.
  */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useToast } from "../components/toastContext";
 import { queryKeys } from "../lib/queryKeys";
 import {
@@ -16,6 +20,9 @@ import {
   reactivateUser,
   rejectDriver,
   setUserRole,
+  submitDriverToLatra,
+  submitTripToLatra,
+  submitVehicleToLatra,
   suspendDriver,
   unsuspendDriver,
   verifyDriver,
@@ -34,17 +41,29 @@ const USER_CACHE = [
   queryKeys.dashboard.all,
 ];
 
+type ActionConfig<TVariables> = {
+  mutationFn: (variables: TVariables) => Promise<unknown>;
+  successMessage: string | ((variables: TVariables) => string);
+  invalidate?: QueryKey[];
+};
+
 /**
  * Shared mutation factory for simple admin actions.
  *
+ * `TVariables` is inferred from the supplied `mutationFn` so callers get typed
+ * `mutate`/`mutateAsync` signatures instead of needing casts at the call site.
  * Invalidates only the caches supplied by each action. Errors surface through
  * the toast context.
  */
-const useAction = ({ mutationFn, successMessage, invalidate = [] }) => {
+const useAction = <TVariables>({
+  mutationFn,
+  successMessage,
+  invalidate = [],
+}: ActionConfig<TVariables>) => {
   const queryClient = useQueryClient();
   const toast = useToast();
 
-  return useMutation({
+  return useMutation<unknown, Error, TVariables>({
     mutationFn,
 
     onSuccess: (_data, variables) => {
@@ -75,7 +94,8 @@ const useAction = ({ mutationFn, successMessage, invalidate = [] }) => {
  */
 export const useVerifyDriver = () =>
   useAction({
-    mutationFn: ({ driverId }) => verifyDriver(driverId),
+    mutationFn: ({ driverId }: { driverId: string | number }) =>
+      verifyDriver(driverId),
     successMessage: "Driver verified.",
     invalidate: DRIVER_CACHE,
   });
@@ -90,7 +110,13 @@ export const useVerifyDriver = () =>
  */
 export const useRejectDriver = () =>
   useAction({
-    mutationFn: ({ driverId, reason }) => rejectDriver(driverId, reason),
+    mutationFn: ({
+      driverId,
+      reason,
+    }: {
+      driverId: string | number;
+      reason: string;
+    }) => rejectDriver(driverId, reason),
     successMessage: "Driver application rejected.",
     invalidate: DRIVER_CACHE,
   });
@@ -105,7 +131,13 @@ export const useRejectDriver = () =>
  */
 export const useSuspendDriver = () =>
   useAction({
-    mutationFn: ({ driverId, reason }) => suspendDriver(driverId, reason),
+    mutationFn: ({
+      driverId,
+      reason,
+    }: {
+      driverId: string | number;
+      reason: string;
+    }) => suspendDriver(driverId, reason),
     successMessage: "Driver suspended.",
     invalidate: DRIVER_CACHE,
   });
@@ -120,10 +152,74 @@ export const useSuspendDriver = () =>
  */
 export const useUnsuspendDriver = () =>
   useAction({
-    mutationFn: ({ driverId }) => unsuspendDriver(driverId),
+    mutationFn: ({ driverId }: { driverId: string | number }) =>
+      unsuspendDriver(driverId),
     successMessage: "Driver reinstated.",
     invalidate: DRIVER_CACHE,
   });
+
+type SubmitVehicleToLatraVariables = {
+  driverId: string | number;
+  vehicleId: string | number;
+};
+
+/**
+ * Submits a vehicle to LATRA and refreshes the driver caches.
+ *
+ * Variables: `{ driverId, vehicleId }`. Invalidates the driver detail query
+ * plus the shared driver caches so the latest submission status is refetched.
+ *
+ * @returns A React Query mutation; call `mutate({ driverId, vehicleId })`.
+ */
+export const useSubmitVehicleToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitVehicleToLatraVariables>({
+    mutationFn: ({ vehicleId }) => submitVehicleToLatra(vehicleId),
+    onSuccess: (_data, variables) => {
+      toast.success("Vehicle submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.drivers.detail(variables.driverId),
+      });
+      DRIVER_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(
+        error?.message ?? "Vehicle submission could not be completed.",
+      );
+    },
+  });
+};
+
+type SubmitDriverToLatraVariables = {
+  driverId: string | number;
+};
+
+export const useSubmitDriverToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitDriverToLatraVariables>({
+    mutationFn: ({ driverId }) => submitDriverToLatra(driverId),
+    onSuccess: (_data, variables) => {
+      toast.success("Driver submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.drivers.detail(variables.driverId),
+      });
+      DRIVER_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(
+        error?.message ?? "Driver submission could not be completed.",
+      );
+    },
+  });
+};
 
 /**
  * Cancels a ride, optionally with a reason and refund.
@@ -133,10 +229,94 @@ export const useUnsuspendDriver = () =>
  *
  * @returns A React Query mutation; call `mutate({ rideId, reason, refund })`.
  */
+type SubmitTripToLatraVariables = {
+  rideId: string | number;
+};
+
+export const useSubmitTripToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<unknown, Error, SubmitTripToLatraVariables>({
+    mutationFn: ({ rideId }) => submitTripToLatra(rideId),
+    onSuccess: (_data, variables) => {
+      toast.success("Trip submitted to LATRA.");
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.rides.all,
+      });
+      RIDE_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Trip submission could not be completed.");
+    },
+  });
+};
+
+/**
+ * Cancels a ride, optionally with a reason and refund.
+ */
+type SubmitTripsToLatraVariables = {
+  rideIds: Array<string | number>;
+};
+
+export const useSubmitTripsToLatra = () => {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation<
+    { submitted: number; failed: number },
+    Error,
+    SubmitTripsToLatraVariables
+  >({
+    mutationFn: async ({ rideIds }) => {
+      let submitted = 0;
+      let failed = 0;
+
+      for (const rideId of rideIds) {
+        try {
+          await submitTripToLatra(rideId);
+          submitted += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+
+      return { submitted, failed };
+    },
+    onSuccess: ({ submitted, failed }) => {
+      RIDE_CACHE.forEach((queryKey) => {
+        queryClient.invalidateQueries({ queryKey });
+      });
+
+      if (failed > 0) {
+        toast.error(
+          `${submitted} trip${submitted === 1 ? "" : "s"} submitted to LATRA. ${failed} failed and need review.`,
+        );
+      } else {
+        toast.success(
+          `${submitted} trip${submitted === 1 ? "" : "s"} submitted to LATRA.`,
+        );
+      }
+    },
+    onError: (error) => {
+      toast.error(error?.message ?? "Trip submission could not be completed.");
+    },
+  });
+};
+
 export const useCancelRide = () =>
   useAction({
-    mutationFn: ({ rideId, reason, refund }) =>
-      cancelRide(rideId, reason, refund),
+    mutationFn: ({
+      rideId,
+      reason,
+      refund,
+    }: {
+      rideId: string | number;
+      reason: string;
+      refund: boolean;
+    }) => cancelRide(rideId, reason, refund),
     successMessage: "Ride cancelled.",
     invalidate: RIDE_CACHE,
   });
@@ -151,8 +331,15 @@ export const useCancelRide = () =>
  */
 export const useCancelRoute = () =>
   useAction({
-    mutationFn: ({ routeId, reason, cancelRides }) =>
-      cancelRoute(routeId, reason, cancelRides),
+    mutationFn: ({
+      routeId,
+      reason,
+      cancelRides,
+    }: {
+      routeId: string | number;
+      reason: string;
+      cancelRides: boolean;
+    }) => cancelRoute(routeId, reason, cancelRides),
     successMessage: "Route cancelled.",
     invalidate: [queryKeys.routes.all, ...RIDE_CACHE],
   });
@@ -167,7 +354,13 @@ export const useCancelRoute = () =>
  */
 export const useApproveDocument = () =>
   useAction({
-    mutationFn: ({ documentId, notes }) => approveDocument(documentId, notes),
+    mutationFn: ({
+      documentId,
+      notes,
+    }: {
+      documentId: string | number;
+      notes?: string;
+    }) => approveDocument(documentId, notes),
     successMessage: "Document approved.",
     invalidate: [queryKeys.documents.all, ...DRIVER_CACHE],
   });
@@ -182,7 +375,13 @@ export const useApproveDocument = () =>
  */
 export const useRejectDocument = () =>
   useAction({
-    mutationFn: ({ documentId, reason }) => rejectDocument(documentId, reason),
+    mutationFn: ({
+      documentId,
+      reason,
+    }: {
+      documentId: string | number;
+      reason: string;
+    }) => rejectDocument(documentId, reason),
     successMessage: "Document rejected.",
     invalidate: [queryKeys.documents.all, ...DRIVER_CACHE],
   });
@@ -197,7 +396,13 @@ export const useRejectDocument = () =>
  */
 export const useApprovePayout = () =>
   useAction({
-    mutationFn: ({ payoutId, notes }) => approvePayout(payoutId, notes),
+    mutationFn: ({
+      payoutId,
+      notes,
+    }: {
+      payoutId: string | number;
+      notes?: string;
+    }) => approvePayout(payoutId, notes),
     successMessage: "Payout approved.",
     invalidate: PAYOUT_CACHE,
   });
@@ -306,7 +511,13 @@ export function useApprovePayoutBatch() {
  */
 export const useRejectPayout = () =>
   useAction({
-    mutationFn: ({ payoutId, reason }) => rejectPayout(payoutId, reason),
+    mutationFn: ({
+      payoutId,
+      reason,
+    }: {
+      payoutId: string | number;
+      reason: string;
+    }) => rejectPayout(payoutId, reason),
     successMessage: "Payout rejected.",
     invalidate: PAYOUT_CACHE,
   });
@@ -321,7 +532,8 @@ export const useRejectPayout = () =>
  */
 export const useRetryPayout = () =>
   useAction({
-    mutationFn: ({ payoutId }) => retryPayout(payoutId),
+    mutationFn: ({ payoutId }: { payoutId: string | number }) =>
+      retryPayout(payoutId),
     successMessage: "Payout queued for another attempt.",
     invalidate: PAYOUT_CACHE,
   });
@@ -336,7 +548,8 @@ export const useRetryPayout = () =>
  */
 export const useSetUserRole = () =>
   useAction({
-    mutationFn: ({ userId, role }) => setUserRole(userId, role),
+    mutationFn: ({ userId, role }: { userId: string | number; role: string }) =>
+      setUserRole(userId, role),
     successMessage: ({ role }) => `Role changed to ${role.replace("_", " ")}.`,
     invalidate: USER_CACHE,
   });
@@ -350,7 +563,13 @@ export const useSetUserRole = () =>
  */
 export const useDeactivateUser = () =>
   useAction({
-    mutationFn: ({ userId, reason }) => deactivateUser(userId, reason),
+    mutationFn: ({
+      userId,
+      reason,
+    }: {
+      userId: string | number;
+      reason: string;
+    }) => deactivateUser(userId, reason),
     successMessage: "Account deactivated.",
     invalidate: USER_CACHE,
   });
@@ -364,7 +583,8 @@ export const useDeactivateUser = () =>
  */
 export const useReactivateUser = () =>
   useAction({
-    mutationFn: ({ userId }) => reactivateUser(userId),
+    mutationFn: ({ userId }: { userId: string | number }) =>
+      reactivateUser(userId),
     successMessage: "Account reactivated.",
     invalidate: USER_CACHE,
   });
@@ -378,7 +598,7 @@ export const useReactivateUser = () =>
  */
 export const useDeleteUser = () =>
   useAction({
-    mutationFn: ({ userId }) => deleteUser(userId),
+    mutationFn: ({ userId }: { userId: string | number }) => deleteUser(userId),
     successMessage: "Account deleted.",
     invalidate: USER_CACHE,
   });

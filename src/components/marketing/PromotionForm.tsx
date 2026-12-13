@@ -58,12 +58,12 @@ function Section({
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
       <header className="border-b border-slate-200 px-5 py-4">
-        <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-        {description && (
-          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
-        )}
+        <h3 className="text-sm font-semibold text-slate-900">{ title }</h3>
+        { description && (
+          <p className="mt-0.5 text-xs text-slate-500">{ description }</p>
+        ) }
       </header>
-      <div className="space-y-5 px-5 py-5">{children}</div>
+      <div className="space-y-5 px-5 py-5">{ children }</div>
     </section>
   );
 }
@@ -84,19 +84,19 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <div className={ className }>
       <Label
-        htmlFor={htmlFor}
+        htmlFor={ htmlFor }
         className="mb-1.5 block text-xs font-semibold text-slate-600"
       >
-        {label}
+        { label }
       </Label>
-      {children}
-      {error ? (
-        <p className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>
+      { children }
+      { error ? (
+        <p className="mt-1.5 text-xs font-medium text-rose-600">{ error }</p>
       ) : hint ? (
-        <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
-      ) : null}
+        <p className="mt-1.5 text-xs text-slate-500">{ hint }</p>
+      ) : null }
     </div>
   );
 }
@@ -113,32 +113,32 @@ function SwitchRow({
   description: string;
   control: Control<PromotionFormValues>;
   name:
-    | "peakHoursOnly"
-    | "duoOnly"
-    | "notifySms"
-    | "inAppBanner"
-    | "minimumRideEnabled";
+  | "peakHoursOnly"
+  | "duoOnly"
+  | "notifySms"
+  | "inAppBanner"
+  | "minimumRideEnabled";
   disabled?: boolean;
   hint?: string;
 }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1">
       <div>
-        <p className="text-sm font-medium text-slate-800">{title}</p>
-        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
-        {hint && <p className="mt-1 text-xs font-medium text-amber-600">{hint}</p>}
+        <p className="text-sm font-medium text-slate-800">{ title }</p>
+        <p className="mt-0.5 text-xs text-slate-500">{ description }</p>
+        { hint && <p className="mt-1 text-xs font-medium text-amber-600">{ hint }</p> }
       </div>
       <Controller
-        control={control}
-        name={name}
-        render={({ field }) => (
+        control={ control }
+        name={ name }
+        render={ ({ field }) => (
           <Switch
-            checked={Boolean(field.value)}
-            onCheckedChange={field.onChange}
-            disabled={disabled}
-            aria-label={title}
+            checked={ Boolean(field.value) }
+            onCheckedChange={ field.onChange }
+            disabled={ disabled }
+            aria-label={ title }
           />
-        )}
+        ) }
       />
     </div>
   );
@@ -270,10 +270,10 @@ export function PromotionForm({
   return (
     <form
       noValidate
-      onSubmit={(event) => {
+      onSubmit={ (event) => {
         event.preventDefault();
         submitWith("live");
-      }}
+      } }
       className="space-y-5"
     >
       <Section
@@ -284,18 +284,18 @@ export function PromotionForm({
           <Field
             label="Promo code"
             htmlFor="promo-code"
-            error={codeError}
+            error={ codeError }
             hint="Uppercase letters, numbers and hyphens only."
           >
             <div className="flex gap-2">
               <Input
                 id="promo-code"
                 placeholder="PROMO-RIDE20"
-                className={`${fieldClass} font-mono uppercase`}
-                maxLength={20}
-                aria-invalid={Boolean(codeError)}
-                {...register("code")}
-                onChange={(event) =>
+                className={ `${fieldClass} font-mono uppercase` }
+                maxLength={ 20 }
+                aria-invalid={ Boolean(codeError) }
+                { ...register("code") }
+                onChange={ (event) =>
                   setValue(
                     "code",
                     event.target.value
@@ -310,7 +310,7 @@ export function PromotionForm({
                 type="button"
                 variant="outline"
                 className="h-10 shrink-0 border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() =>
+                onClick={ () =>
                   setValue("code", generatePromotionCode(), {
                     shouldValidate: true,
                     shouldDirty: true,
@@ -326,15 +326,15 @@ export function PromotionForm({
           <Field
             label="Campaign name"
             htmlFor="promo-name"
-            error={errorText(errors, "name")}
+            error={ errorText(errors, "name") }
           >
             <Input
               id="promo-name"
               placeholder="Weekend customer bonus"
-              className={fieldClass}
-              maxLength={100}
-              aria-invalid={Boolean(errorText(errors, "name"))}
-              {...register("name")}
+              className={ fieldClass }
+              maxLength={ 100 }
+              aria-invalid={ Boolean(errorText(errors, "name")) }
+              { ...register("name") }
             />
           </Field>
         </div>
@@ -342,17 +342,17 @@ export function PromotionForm({
         <Field
           label="Description"
           htmlFor="promo-description"
-          error={errorText(errors, "description")}
+          error={ errorText(errors, "description") }
           hint="Shown to your team only. Keep it short and specific."
         >
           <Textarea
             id="promo-description"
-            rows={3}
-            maxLength={500}
+            rows={ 3 }
+            maxLength={ 500 }
             placeholder="20% off rides for new customers during the first two weeks."
             className="bg-white text-sm"
-            aria-invalid={Boolean(errorText(errors, "description"))}
-            {...register("description")}
+            aria-invalid={ Boolean(errorText(errors, "description")) }
+            { ...register("description") }
           />
         </Field>
       </Section>
@@ -366,127 +366,125 @@ export function PromotionForm({
           role="group"
           aria-label="Discount type"
         >
-          {DISCOUNT_TYPES.map((type) => {
+          { DISCOUNT_TYPES.map((type) => {
             const active = discountType === type;
 
             return (
               <button
-                key={type}
+                key={ type }
                 type="button"
-                onClick={() =>
+                onClick={ () =>
                   setValue("discountType", type, {
                     shouldValidate: true,
                     shouldDirty: true,
                   })
                 }
-                aria-pressed={active}
-                className={`rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-                  active
+                aria-pressed={ active }
+                className={ `rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${active
                     ? "border-brand-300 bg-brand-50"
                     : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                }`}
+                  }` }
               >
                 <span
-                  className={`block text-sm font-semibold ${
-                    active ? "text-brand-800" : "text-slate-800"
-                  }`}
+                  className={ `block text-sm font-semibold ${active ? "text-brand-800" : "text-slate-800"
+                    }` }
                 >
-                  {DISCOUNT_TYPE_LABELS[type]}
+                  { DISCOUNT_TYPE_LABELS[type] }
                 </span>
                 <span className="mt-0.5 block text-xs text-slate-500">
-                  {DISCOUNT_HINTS[type]}
+                  { DISCOUNT_HINTS[type] }
                 </span>
               </button>
             );
-          })}
+          }) }
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {discountType === "percentage" && (
+          { discountType === "percentage" && (
             <>
               <Field
                 label="Discount (%)"
                 htmlFor="discount-value"
-                error={errorText(errors, "discountValue")}
+                error={ errorText(errors, "discountValue") }
               >
                 <Input
                   id="discount-value"
                   type="number"
                   inputMode="decimal"
-                  min={1}
-                  max={100}
+                  min={ 1 }
+                  max={ 100 }
                   step="0.5"
                   placeholder="20"
-                  className={fieldClass}
-                  aria-invalid={Boolean(errorText(errors, "discountValue"))}
-                  {...register("discountValue")}
+                  className={ fieldClass }
+                  aria-invalid={ Boolean(errorText(errors, "discountValue")) }
+                  { ...register("discountValue") }
                 />
               </Field>
               <Field
                 label="Maximum discount (TZS)"
                 htmlFor="max-discount"
-                error={errorText(errors, "maxDiscountTzs")}
+                error={ errorText(errors, "maxDiscountTzs") }
                 hint="Optional cap per ride."
               >
                 <Input
                   id="max-discount"
                   type="number"
                   inputMode="numeric"
-                  min={0}
+                  min={ 0 }
                   placeholder="5000"
-                  className={fieldClass}
-                  aria-invalid={Boolean(errorText(errors, "maxDiscountTzs"))}
-                  {...register("maxDiscountTzs")}
+                  className={ fieldClass }
+                  aria-invalid={ Boolean(errorText(errors, "maxDiscountTzs")) }
+                  { ...register("maxDiscountTzs") }
                 />
               </Field>
             </>
-          )}
+          ) }
 
-          {discountType === "fixed" && (
+          { discountType === "fixed" && (
             <Field
               label="Discount amount (TZS)"
               htmlFor="discount-value"
-              error={errorText(errors, "discountValue")}
+              error={ errorText(errors, "discountValue") }
             >
               <Input
                 id="discount-value"
                 type="number"
                 inputMode="numeric"
-                min={1}
+                min={ 1 }
                 placeholder="3000"
-                className={fieldClass}
-                aria-invalid={Boolean(errorText(errors, "discountValue"))}
-                {...register("discountValue")}
+                className={ fieldClass }
+                aria-invalid={ Boolean(errorText(errors, "discountValue")) }
+                { ...register("discountValue") }
               />
             </Field>
-          )}
+          ) }
 
-          {discountType === "free_ride" && (
+          { discountType === "free_ride" && (
             <Field
               label="Maximum ride value (TZS)"
               htmlFor="max-ride-value"
-              error={errorText(errors, "maxRideValueTzs")}
+              error={ errorText(errors, "maxRideValueTzs") }
               hint="Rides above this value pay the difference."
             >
               <Input
                 id="max-ride-value"
                 type="number"
                 inputMode="numeric"
-                min={1}
+                min={ 1 }
                 placeholder="10000"
-                className={fieldClass}
-                aria-invalid={Boolean(errorText(errors, "maxRideValueTzs"))}
-                {...register("maxRideValueTzs")}
+                className={ fieldClass }
+                aria-invalid={ Boolean(errorText(errors, "maxRideValueTzs")) }
+                { ...register("maxRideValueTzs") }
               />
             </Field>
-          )}
+          ) }
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label="Minimum ride amount (TZS)"
             htmlFor="minimum-ride"
-            error={errorText(errors, "minimumRideTzs")}
+            error={ errorText(errors, "minimumRideTzs") }
             hint={
               minimumRideEnabled
                 ? "Only rides above this amount qualify."
@@ -495,26 +493,26 @@ export function PromotionForm({
           >
             <div className="flex items-center gap-3">
               <Controller
-                control={control}
+                control={ control }
                 name="minimumRideEnabled"
-                render={({ field }) => (
+                render={ ({ field }) => (
                   <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
+                    checked={ field.value }
+                    onCheckedChange={ field.onChange }
                     aria-label="Enable minimum ride amount"
                   />
-                )}
+                ) }
               />
               <Input
                 id="minimum-ride"
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={ 0 }
                 placeholder="2000"
-                disabled={!minimumRideEnabled}
-                className={fieldClass}
-                aria-invalid={Boolean(errorText(errors, "minimumRideTzs"))}
-                {...register("minimumRideTzs")}
+                disabled={ !minimumRideEnabled }
+                className={ fieldClass }
+                aria-invalid={ Boolean(errorText(errors, "minimumRideTzs")) }
+                { ...register("minimumRideTzs") }
               />
             </div>
           </Field>
@@ -530,7 +528,7 @@ export function PromotionForm({
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-brand-600"
-              {...register("newUsers")}
+              { ...register("newUsers") }
             />
             <span>
               <span className="block font-medium text-slate-800">New users</span>
@@ -544,7 +542,7 @@ export function PromotionForm({
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-brand-600"
-              {...register("existingUsers")}
+              { ...register("existingUsers") }
             />
             <span>
               <span className="block font-medium text-slate-800">
@@ -557,18 +555,18 @@ export function PromotionForm({
           </label>
         </div>
 
-        {errorText(errors, "newUsers") && (
+        { errorText(errors, "newUsers") && (
           <p className="text-xs font-medium text-rose-600">
-            {errorText(errors, "newUsers")}
+            { errorText(errors, "newUsers") }
           </p>
-        )}
+        ) }
 
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 accent-brand-600"
-              {...register("specificUsers")}
+              { ...register("specificUsers") }
             />
             <span>
               <span className="block font-medium text-slate-800">
@@ -580,26 +578,26 @@ export function PromotionForm({
             </span>
           </label>
 
-          {specificUsers && (
+          { specificUsers && (
             <div className="mt-3 space-y-2 pl-7">
               <input
-                ref={fileInputRef}
+                ref={ fileInputRef }
                 type="file"
                 accept=".csv,text/csv"
                 className="sr-only"
-                onChange={handleCsv}
+                onChange={ handleCsv }
               />
 
-              {eligiblePhones.length ? (
+              { eligiblePhones.length ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
-                    {csvFileName || "Phone list"} · {eligiblePhones.length} numbers
+                    { csvFileName || "Phone list" } · { eligiblePhones.length } numbers
                   </span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={clearCsv}
+                    onClick={ clearCsv }
                     className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50"
                   >
                     <X className="size-3.5" aria-hidden="true" />
@@ -609,7 +607,7 @@ export function PromotionForm({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={ () => fileInputRef.current?.click() }
                     className="h-7 border-slate-200 bg-white px-2 text-xs text-slate-700"
                   >
                     <Upload className="size-3.5" aria-hidden="true" />
@@ -621,24 +619,24 @@ export function PromotionForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={ () => fileInputRef.current?.click() }
                   className="border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   <Upload className="size-3.5" aria-hidden="true" />
                   Upload CSV
                 </Button>
-              )}
+              ) }
 
-              {errorText(errors, "eligiblePhones") && (
+              { errorText(errors, "eligiblePhones") && (
                 <p className="text-xs font-medium text-rose-600">
-                  {errorText(errors, "eligiblePhones")}
+                  { errorText(errors, "eligiblePhones") }
                 </p>
-              )}
+              ) }
               <p className="text-xs text-slate-500">
                 Numbers are normalised to +255 and duplicates are removed.
               </p>
             </div>
-          )}
+          ) }
         </div>
       </Section>
 
@@ -650,46 +648,46 @@ export function PromotionForm({
           <Field
             label="Starts at"
             htmlFor="starts-at"
-            error={errorText(errors, "startsAt")}
+            error={ errorText(errors, "startsAt") }
           >
             <Input
               id="starts-at"
               type="datetime-local"
-              className={fieldClass}
-              aria-invalid={Boolean(errorText(errors, "startsAt"))}
-              {...register("startsAt")}
+              className={ fieldClass }
+              aria-invalid={ Boolean(errorText(errors, "startsAt")) }
+              { ...register("startsAt") }
             />
           </Field>
 
           <Field
             label="Ends at"
             htmlFor="ends-at"
-            error={errorText(errors, "endsAt")}
+            error={ errorText(errors, "endsAt") }
           >
             <Input
               id="ends-at"
               type="datetime-local"
-              className={fieldClass}
-              aria-invalid={Boolean(errorText(errors, "endsAt"))}
-              {...register("endsAt")}
+              className={ fieldClass }
+              aria-invalid={ Boolean(errorText(errors, "endsAt")) }
+              { ...register("endsAt") }
             />
           </Field>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-slate-500">Quick set:</span>
-          {[7, 14, 30].map((days) => (
+          { [7, 14, 30].map((days) => (
             <Button
-              key={days}
+              key={ days }
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => applyDuration(days)}
+              onClick={ () => applyDuration(days) }
               className="h-7 border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              {days} days
+              { days } days
             </Button>
-          ))}
+          )) }
         </div>
       </Section>
 
@@ -701,60 +699,60 @@ export function PromotionForm({
           <Field
             label="Per-user limit"
             htmlFor="per-user-limit"
-            error={errorText(errors, "perUserLimit")}
+            error={ errorText(errors, "perUserLimit") }
           >
             <Input
               id="per-user-limit"
               type="number"
               inputMode="numeric"
-              min={1}
-              step={1}
-              className={fieldClass}
-              aria-invalid={Boolean(errorText(errors, "perUserLimit"))}
-              {...register("perUserLimit")}
+              min={ 1 }
+              step={ 1 }
+              className={ fieldClass }
+              aria-invalid={ Boolean(errorText(errors, "perUserLimit")) }
+              { ...register("perUserLimit") }
             />
           </Field>
 
           <Field
             label="Total uses limit"
             htmlFor="total-uses-limit"
-            error={errorText(errors, "totalUsesLimit")}
+            error={ errorText(errors, "totalUsesLimit") }
             hint="Leave blank for unlimited."
           >
             <Input
               id="total-uses-limit"
               type="number"
               inputMode="numeric"
-              min={1}
-              step={1}
+              min={ 1 }
+              step={ 1 }
               placeholder="Unlimited"
-              className={fieldClass}
-              aria-invalid={Boolean(errorText(errors, "totalUsesLimit"))}
-              {...register("totalUsesLimit")}
+              className={ fieldClass }
+              aria-invalid={ Boolean(errorText(errors, "totalUsesLimit")) }
+              { ...register("totalUsesLimit") }
             />
           </Field>
 
           <Field
             label="Budget cap (TZS)"
             htmlFor="budget-cap"
-            error={errorText(errors, "budgetCapTzs")}
+            error={ errorText(errors, "budgetCapTzs") }
             hint="The campaign stops when this is reached."
           >
             <Input
               id="budget-cap"
               type="number"
               inputMode="numeric"
-              min={1}
+              min={ 1 }
               placeholder="5000000"
-              className={fieldClass}
-              aria-invalid={Boolean(errorText(errors, "budgetCapTzs"))}
-              {...register("budgetCapTzs")}
+              className={ fieldClass }
+              aria-invalid={ Boolean(errorText(errors, "budgetCapTzs")) }
+              { ...register("budgetCapTzs") }
             />
           </Field>
         </div>
 
         <p className="text-xs text-slate-500">
-          Default budget cap: {formatTzs(5000000)}. Review spend regularly from
+          Default budget cap: { formatTzs(5000000) }. Review spend regularly from
           the promotions list.
         </p>
       </Section>
@@ -768,34 +766,34 @@ export function PromotionForm({
             <SwitchRow
               title="Peak hours only"
               description="Only allow redemption during the busiest hours."
-              control={control}
+              control={ control }
               name="peakHoursOnly"
             />
-            {peakHoursOnly && (
+            { peakHoursOnly && (
               <Field
                 label="Peak hours"
                 htmlFor="peak-hours"
-                error={errorText(errors, "peakHoursLabel")}
+                error={ errorText(errors, "peakHoursLabel") }
                 hint="Example: Mon-Fri 7-9am, 5-8pm"
                 className="mt-3 pl-0"
               >
                 <Input
                   id="peak-hours"
                   placeholder="Mon-Fri 7-9am, 5-8pm"
-                  className={fieldClass}
-                  aria-invalid={Boolean(errorText(errors, "peakHoursLabel"))}
-                  {...register("peakHoursLabel")}
+                  className={ fieldClass }
+                  aria-invalid={ Boolean(errorText(errors, "peakHoursLabel")) }
+                  { ...register("peakHoursLabel") }
                 />
               </Field>
-            )}
+            ) }
           </div>
 
           <SwitchRow
             title="DUO rides only"
             description="Only apply the discount when the customer shares a DUO trip."
-            control={control}
+            control={ control }
             name="duoOnly"
-            disabled={!duoAvailable}
+            disabled={ !duoAvailable }
             hint={
               duoAvailable
                 ? undefined
@@ -813,13 +811,13 @@ export function PromotionForm({
           <SwitchRow
             title="SMS notification"
             description="Send an SMS to eligible customers when the campaign starts."
-            control={control}
+            control={ control }
             name="notifySms"
           />
           <SwitchRow
             title="In-app banner"
             description="Show the promotion on the customer home screen."
-            control={control}
+            control={ control }
             name="inAppBanner"
           />
         </div>
@@ -829,28 +827,28 @@ export function PromotionForm({
         <Button
           type="button"
           variant="outline"
-          onClick={onCancel}
-          disabled={isSubmitting}
+          onClick={ onCancel }
+          disabled={ isSubmitting }
           className="h-10 border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           Cancel
         </Button>
-        <Can permission={PERMISSIONS.MARKETING_PROMOTIONS_MANAGE}>
+        <Can permission={ PERMISSIONS.MARKETING_PROMOTIONS_MANAGE }>
           <Button
             type="button"
             variant="outline"
-            onClick={() => submitWith("draft")}
-            disabled={isSubmitting}
+            onClick={ () => submitWith("draft") }
+            disabled={ isSubmitting }
             className="h-10 border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Save as Draft
           </Button>
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={ isSubmitting }
             className="h-10 bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
           >
-            {isSubmitting ? (
+            { isSubmitting ? (
               <>
                 <LoaderCircle className="animate-spin" aria-hidden="true" />
                 Saving…
@@ -859,7 +857,7 @@ export function PromotionForm({
               "Activate Now"
             ) : (
               "Save changes"
-            )}
+            ) }
           </Button>
         </Can>
       </div>

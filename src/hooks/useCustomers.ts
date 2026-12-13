@@ -4,7 +4,11 @@
  * Collaborates with the customers service and queryKeys.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getCustomerStats, listCustomers } from "../services/customers";
+import {
+  getCustomerDetail,
+  getCustomerStats,
+  listCustomers,
+} from "../services/customers";
 import { queryKeys } from "../lib/queryKeys";
 import { polledQueryOptions } from "../lib/queryClient";
 
@@ -22,6 +26,26 @@ export function useCustomers(params) {
     queryKey: queryKeys.customers.list(params),
     queryFn: ({ signal }) => listCustomers(params, { signal }),
     placeholderData: keepPreviousData,
+    ...polledQueryOptions,
+    refetchInterval: 60_000,
+  });
+}
+
+/**
+ * Fetches one customer account for detail views.
+ *
+ * Query key: `customers.detail(customerId)`. The query is disabled when no id is
+ * supplied.
+ *
+ * @param customerId - User/customer id.
+ * @returns A React Query result containing the mapped customer.
+ */
+export function useCustomerDetail(customerId?: string | null) {
+  return useQuery({
+    queryKey: queryKeys.customers.detail(String(customerId ?? "")),
+    queryFn: ({ signal }) =>
+      getCustomerDetail(String(customerId), { signal }),
+    enabled: Boolean(customerId),
     ...polledQueryOptions,
     refetchInterval: 60_000,
   });

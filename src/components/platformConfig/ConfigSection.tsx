@@ -16,6 +16,11 @@ import type {
   ConfigFieldUnit,
   ConfigSectionSpec,
 } from "@/lib/configRegistry";
+import {
+  fieldRecordKey,
+  humanizeKey,
+  specsByRecordKey,
+} from "@/lib/configRegistry";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { ConfigRecord, FieldErrors } from "@/types/platformConfig";
 
@@ -47,9 +52,9 @@ function HistoryButton({
       onClick={ onClick }
       aria-label={ `View history for ${label}` }
       title="View change history"
-      className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
-      <History className="size-3.5" aria-hidden="true" />
+      <History className="size-4" aria-hidden="true" />
     </button>
   );
 }
@@ -61,6 +66,7 @@ function FieldControl({
   locked,
   onChange,
   onShowHistory,
+  showHistory = true,
 }: {
   spec: ConfigFieldSpec;
   draft: ConfigDraft;
@@ -68,6 +74,7 @@ function FieldControl({
   locked: boolean;
   onChange: (key: string, value: string) => void;
   onShowHistory: (key: string) => void;
+  showHistory?: boolean;
 }) {
   const id = fieldId(spec.key);
   const hint = spec.hint ?? (spec.unit ? UNIT_HINTS[spec.unit] : undefined);
@@ -79,10 +86,12 @@ function FieldControl({
       error={ error }
       htmlFor={ id }
       action={
-        <HistoryButton
-          label={ spec.label }
-          onClick={ () => onShowHistory(spec.key) }
-        />
+        showHistory ? (
+          <HistoryButton
+            label={ spec.label }
+            onClick={ () => onShowHistory(fieldRecordKey(spec.key)) }
+          />
+        ) : null
       }
     >
       { spec.type === "select" ? (
@@ -107,7 +116,7 @@ function FieldControl({
           aria-invalid={ error ? true : undefined }
           disabled={ locked }
           onChange={ (event) => onChange(spec.key, event.target.value) }
-          className="min-h-28 border-slate-200 bg-white font-mono text-xs disabled:text-slate-500"
+          className="min-h-32 border-slate-200 bg-white font-mono text-sm disabled:text-slate-500"
         />
       ) : (
         <Input
@@ -135,33 +144,37 @@ function SwitchControl({
   locked,
   onChange,
   onShowHistory,
+  showHistory = true,
 }: {
   spec: ConfigFieldSpec;
   draft: ConfigDraft;
   locked: boolean;
   onChange: (key: string, value: boolean) => void;
   onShowHistory: (key: string) => void;
+  showHistory?: boolean;
 }) {
   const enabled = Boolean(draft[spec.key]);
 
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-3 sm:col-span-2 lg:col-span-3">
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-4 sm:col-span-2 lg:col-span-3">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
-          <p className="text-sm font-semibold text-slate-800">{ spec.label }</p>
-          <HistoryButton
-            label={ spec.label }
-            onClick={ () => onShowHistory(spec.key) }
-          />
+          <p className="text-base font-semibold text-slate-800">{ spec.label }</p>
+          { showHistory ? (
+            <HistoryButton
+              label={ spec.label }
+              onClick={ () => onShowHistory(fieldRecordKey(spec.key)) }
+            />
+          ) : null }
         </div>
         { spec.hint && (
-          <p className="mt-0.5 text-xs text-slate-500">{ spec.hint }</p>
+          <p className="mt-1 text-sm leading-5 text-slate-500">{ spec.hint }</p>
         ) }
         <p
           className={
             enabled
-              ? "mt-1 text-xs font-semibold text-emerald-600"
-              : "mt-1 text-xs font-semibold text-slate-400"
+              ? "mt-2 text-sm font-semibold text-emerald-600"
+              : "mt-2 text-sm font-semibold text-slate-400"
           }
         >
           Currently: { enabled ? "ENABLED" : "DISABLED" }
@@ -195,38 +208,107 @@ export function ConfigSection({
   const { has } = usePermissions();
   const canManage = has(PERMISSIONS.PLATFORM_CONFIG_MANAGE);
   const recordByKey = new Map(records.map((record) => [record.key, record]));
+  const groups = Array.from(specsByRecordKey(section.fields).entries());
 
   return (
     <ConfigCard title={ section.title } description={ section.description }>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        { section.fields.map((spec) => {
-          if (!recordByKey.has(spec.key)) return null;
-          const locked = Boolean(spec.readOnly) || !canManage;
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        { groups.flatMap(([recordKey, specs]) => {
+          const record = recordByKey.get(recordKey);
+          if (!record) return [];
+          const enabledSpec = specs.find(
+            (spec) => spec.valueKey === "enabled" && spec.type === "switch",
+          );
+          const enabled =
+            !enabledSpec || specs.length === 1
+              ? true
+              : Boolean(draft[enabledSpec.key]);
+          const grouped = specs.length > 1;
+          const groupLabel =
+            String(record.label ?? "").trim() || humanizeKey(recordKey);
 
-          if (spec.type === "switch") {
+          if (grouped) {
+            const children = enabledSpec
+              ? specs.filter((spec) => spec.key !== enabledSpec.key)
+              : specs;
+            return [
+              <div
+                key={ recordKey }
+                className="space-y-5 rounded-lg border border-slate-200 bg-slate-50/40 p-5 sm:p-6 sm:col-span-2 lg:col-span-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-base font-semibold text-slate-800">
+                      { groupLabel }
+                    </p>
+                    { record.description ? (
+                      <p className="mt-1 text-sm leading-5 text-slate-500">{ record.description }</p>
+                    ) : null }
+                  </div>
+                  <HistoryButton
+                    label={ groupLabel }
+                    onClick={ () => onShowHistory(recordKey) }
+                  />
+                </div>
+                { enabledSpec ? (
+                  <SwitchControl
+                    spec={ enabledSpec }
+                    draft={ draft }
+                    locked={ Boolean(enabledSpec.readOnly) || !canManage }
+                    onChange={ onChange }
+                    onShowHistory={ onShowHistory }
+                    showHistory={ false }
+                  />
+                ) : null }
+                <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                  { children.map((spec) => (
+                    <FieldControl
+                      key={ spec.key }
+                      spec={ spec }
+                      draft={ draft }
+                      error={ errors[spec.key] }
+                      locked={
+                        Boolean(spec.readOnly) ||
+                        !canManage ||
+                        (Boolean(enabledSpec) && !enabled)
+                      }
+                      onChange={ onChange }
+                      onShowHistory={ onShowHistory }
+                      showHistory={ false }
+                    />
+                  )) }
+                </div>
+              </div>,
+            ];
+          }
+
+          return specs.map((spec) => {
+            const locked = Boolean(spec.readOnly) || !canManage;
+            if (spec.type === "switch") {
+              return (
+                <SwitchControl
+                  key={ spec.key }
+                  spec={ spec }
+                  draft={ draft }
+                  locked={ locked }
+                  onChange={ onChange }
+                  onShowHistory={ onShowHistory }
+                />
+              );
+            }
+
             return (
-              <SwitchControl
+              <FieldControl
                 key={ spec.key }
                 spec={ spec }
                 draft={ draft }
+                error={ errors[spec.key] }
                 locked={ locked }
                 onChange={ onChange }
                 onShowHistory={ onShowHistory }
               />
             );
-          }
-
-          return (
-            <FieldControl
-              key={ spec.key }
-              spec={ spec }
-              draft={ draft }
-              error={ errors[spec.key] }
-              locked={ locked }
-              onChange={ onChange }
-              onShowHistory={ onShowHistory }
-            />
-          );
+          });
         }) }
       </div>
     </ConfigCard>

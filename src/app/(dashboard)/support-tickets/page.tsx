@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -85,6 +86,7 @@ const matchesSearch = (ticket: SupportTicket, search: string) => {
 
 function SupportTicketsPage() {
   const toast = useToast();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { has } = usePermissions();
   const canManage = has(PERMISSIONS.SUPPORT_TICKETS_MANAGE);
@@ -530,14 +532,17 @@ function SupportTicketsPage() {
               </TableRow>
             ) }
             { visibleTickets.map((ticket) => (
-              <TableRow key={ ticket.id }>
+              <TableRow
+                key={ ticket.id }
+                className="cursor-pointer hover:bg-slate-50"
+                onClick={ () =>
+                  router.push(
+                    `/support-tickets/${encodeURIComponent(ticket.id)}`,
+                  )
+                }
+              >
                 <TableCell className="max-w-120 whitespace-normal">
-                  <Link
-                    href={ `/support-tickets/${encodeURIComponent(ticket.id)}` }
-                    className="block max-w-[16rem] truncate font-medium text-slate-900 transition-colors hover:text-brand-600 sm:max-w-104"
-                  >
-                    { ticket.subject }
-                  </Link>
+                  { ticket.subject }
                   <span className="mt-0.5 block text-xs text-slate-400 md:hidden">
                     Updated { formatTicketUpdated(ticket.updatedAt) }
                   </span>
@@ -556,7 +561,10 @@ function SupportTicketsPage() {
                     { ticketAgentName(ticket, agents) }
                   </span>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell
+                  className="text-right"
+                  onClick={ (event) => event.stopPropagation() }
+                >
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button

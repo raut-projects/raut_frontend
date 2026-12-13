@@ -101,7 +101,7 @@ export function PricingTab({ configs }: { configs: ConfigRecord[] }) {
           <p className="text-sm font-medium text-slate-700">
             Nothing to configure yet
           </p>
-          <p className="max-w-sm text-xs text-slate-500">
+          <p className="max-w-sm text-sm leading-6 text-slate-500">
             Pricing keys will appear here once they are available in the config
             registry.
           </p>
@@ -146,7 +146,7 @@ export function PricingTab({ configs }: { configs: ConfigRecord[] }) {
               <TabsTrigger
                 key={ tab.id }
                 value={ tab.id }
-                className="h-9 px-3 text-slate-600 data-[state=active]:text-slate-900"
+                className="h-10 px-4 text-sm text-slate-600 data-[state=active]:text-slate-900"
               >
                 { tab.label }
               </TabsTrigger>
@@ -161,7 +161,7 @@ export function PricingTab({ configs }: { configs: ConfigRecord[] }) {
           return (
             <TabsContent key={ tab.id } value={ tab.id }>
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-                <div className="space-y-5">
+                <div className="space-y-6">
                   { sections.length ? (
                     sections.map((section) => (
                       <ConfigSection
@@ -283,7 +283,7 @@ export function PricingTab({ configs }: { configs: ConfigRecord[] }) {
         }) }
       </Tabs>
 
-      <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+      <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
         <TabActions
           dirty={ dirty }
           isSaving={ isSaving }

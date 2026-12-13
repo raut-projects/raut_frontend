@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Search, Filter, User, Users, Map as MapIcon, List } from "lucide-react";
+import { Search, Filter, User, Users, Map as MapIcon, List, Columns2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Separator } from "@/components/ui/separator";
 import type { LiveRide } from "@/lib/liveRides";
@@ -89,7 +88,7 @@ export function LiveRidesFilters({
     s.toLowerCase().includes(q.toLowerCase());
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 border-b border-slate-200 pb-3">
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
       <div className="flex items-center gap-2">
         <Filter className="w-4 h-4 text-slate-500" />
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Filters</span>
@@ -182,24 +181,25 @@ export function LiveRidesFilters({
         </label>
       </div>
 
-      <Separator orientation="vertical" className="mx-1 h-5" />
+      <Separator orientation="vertical" className="hidden h-5 lg:block" />
 
       <div className="flex items-center gap-1">
         <span className="text-xs text-slate-500">View</span>
         <ToggleGroup
           type="single"
           value={ viewMode }
-          onValueChange={ onViewModeChange }
+          onValueChange={ (value) => value && onViewModeChange(value) }
           className="rounded-lg border border-slate-200"
+          aria-label="Ride display mode"
         >
-          <ToggleGroupItem value="map" title="Map only">
+          <ToggleGroupItem value="map" title="Map only" aria-label="Map only">
             <MapIcon className="w-3 h-3" />
           </ToggleGroupItem>
-          <ToggleGroupItem value="list" title="List only">
+          <ToggleGroupItem value="list" title="List only" aria-label="List only">
             <List className="w-3 h-3" />
           </ToggleGroupItem>
-          <ToggleGroupItem value="both" title="Both">
-            <span className="sr-only">Both</span>
+          <ToggleGroupItem value="both" title="Map and list" aria-label="Map and list">
+            <Columns2 className="w-3 h-3" />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>

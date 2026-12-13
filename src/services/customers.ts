@@ -53,6 +53,21 @@ export async function listCustomers({
 }
 
 /**
+ * Fetches one customer account.
+ * GET /admin/users/:id, unwrapping a nested `user` object when present.
+ * Returns the mapped customer. Throws ApiError on failure.
+ */
+export async function getCustomerDetail(
+  customerId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
+  const data = await apiGet(API_ROUTES.userDetail(customerId), { signal });
+  const customer = data?.user ?? data;
+
+  return mapCustomer(customer);
+}
+
+/**
  * Counts every customer as active or inactive.
  * Pages through GET /users with `is_driver: false` (100 per page) until the
  * reported total is loaded, then counts `is_active !== false` as active.

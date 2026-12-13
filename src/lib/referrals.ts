@@ -124,3 +124,18 @@ export type ProcessReferralPayload = {
   referee_id?: string;
   referee_type: "rider" | "driver";
 };
+
+/** Reads a numeric referral field from a loosely-typed API record. */
+export function displayNumber(record: ReferralJsonObject, key: string) {
+  const value = record[key];
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return 0;
+}
+
+/** Formats a Tanzanian shilling amount for display. */
+export function formatTzs(value: number) {
+  return `${value.toLocaleString("en-TZ")} TZS`;
+}
