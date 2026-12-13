@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { listBandoPlans } from "@/services/bando";
+import { useToast } from "@/components/toastContext";
+import { createBandoPlan, listBandoPlans } from "@/services/bando";
 import { queryKeys } from "@/lib/queryKeys";
 import { polledQueryOptions } from "@/lib/queryClient";
+import type { BandoPlanInput } from "@/types/bando";
 
 export function useBandoPlans() {
   return useQuery({
@@ -11,5 +13,21 @@ export function useBandoPlans() {
     staleTime: 60_000,
     ...polledQueryOptions,
     refetchInterval: 60_000,
+  });
+}
+
+export function useCreateBandoPlan() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation({
+    mutationFn: (payload: BandoPlanInput) => createBandoPlan(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.bando.plans() });
+      toast.success("Bando plan created.");
+    },
+    onError: (error: Error) => {
+      toast.error(error, "The Bando plan could not be created.");
+    },
   });
 }
