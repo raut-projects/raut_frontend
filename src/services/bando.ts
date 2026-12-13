@@ -1,7 +1,11 @@
 import { API_ROUTES } from "../lib/config";
-import { apiGet, apiPost } from "./api";
+import { apiGet, apiPatch, apiPost } from "./api";
 import { mapBandoPlan, mapBandoPlans } from "./mappers";
-import type { BandoPlan, BandoPlanInput } from "@/types/bando";
+import type {
+  BandoPlan,
+  BandoPlanInput,
+  BandoPlanUpdateInput,
+} from "@/types/bando";
 
 export async function listBandoPlans({
   signal,
@@ -17,13 +21,10 @@ export async function createBandoPlan(
   return apiPost(API_ROUTES.bando, payload, { signal });
 }
 
-export async function updateBando(
-  bandoId: string,
-  payload: unknown,
+export async function updateBandoPlan(
+  planId: string,
+  payload: BandoPlanUpdateInput,
   { signal }: { signal?: AbortSignal } = {},
 ) {
-  const data = await apiPost(API_ROUTES.bandoPlan(bandoId), payload, {
-    signal,
-  });
-  return data;
+  return apiPatch(API_ROUTES.bandoPlan(planId), payload, { signal });
 }

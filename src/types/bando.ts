@@ -25,6 +25,16 @@ export type BandoPlanInput = {
   display_order: number;
 };
 
+export type BandoPlanUpdateInput = {
+  name: string;
+  description: string;
+  duration_hours: number;
+  price_tzs: number;
+  daily_commission_cap_tzs: number;
+  is_active: boolean;
+  display_order: number;
+};
+
 export type BandoData = {
   data: BandoPlan[];
   [key: string]: unknown;

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Package, Plus, RefreshCw } from "lucide-react";
+import { Package, Pencil, Plus, RefreshCw } from "lucide-react";
 
 import { CreateBandoPlanPanel } from "@/components/bando/CreateBandoPlanPanel";
+import { EditBandoPlanPanel } from "@/components/bando/EditBandoPlanPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useBandoPlans } from "@/hooks/useBando";
+import type { BandoPlan } from "@/types/bando";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
@@ -32,6 +34,18 @@ export default function BandoPage() {
   const { data = [], isLoading, isError, isFetching, refetch } = useBandoPlans();
   const plans = [...data].sort((a, b) => a.display_order - b.display_order);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<BandoPlan | null>(null);
+
+  const openEditor = (plan: BandoPlan) => {
+    setEditingPlan(plan);
+    setEditOpen(true);
+  };
+
+  const closeEditor = () => {
+    setEditOpen(false);
+    setEditingPlan(null);
+  };
 
   return (
     <div className="space-y-6 pb-8">
@@ -109,6 +123,9 @@ export default function BandoPage() {
                   <TableHead scope="col">Price</TableHead>
                   <TableHead scope="col">Daily commission cap</TableHead>
                   <TableHead scope="col">Status</TableHead>
+                  <TableHead scope="col" className="text-right">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -133,6 +150,18 @@ export default function BandoPage() {
                         { plan.is_active ? "Active" : "Inactive" }
                       </Badge>
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={ () => openEditor(plan) }
+                        className="h-auto border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                        Edit
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 )) }
               </TableBody>
@@ -142,8 +171,15 @@ export default function BandoPage() {
       </section>
 
       <CreateBandoPlanPanel
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        open={ createOpen }
+        onClose={ () => setCreateOpen(false) }
+      />
+
+      <EditBandoPlanPanel
+        key={ `edit-bando-${editOpen}-${editingPlan?.id ?? "none"}` }
+        open={ editOpen }
+        plan={ editingPlan }
+        onClose={ closeEditor }
       />
     </div>
   );
