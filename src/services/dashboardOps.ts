@@ -1,8 +1,5 @@
 import { API_ROUTES, DASHBOARD_USE_MOCK_DATA } from "@/lib/config";
-import {
-  getMockHealthServices,
-  getMockHourlyRevenue,
-} from "@/lib/dashboardOpsMock";
+import { getMockHealthServices } from "@/lib/dashboardOpsMock";
 import type {
   DashboardAlert,
   DashboardAlertPriority,
@@ -289,7 +286,6 @@ export async function getHourlyRevenue(
   date: string = "today",
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<HourlyRevenuePoint[]> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockHourlyRevenue();
   const payload = await apiGet(API_ROUTES.analyticsRevenueHourly, {
     params: { date },
     signal,

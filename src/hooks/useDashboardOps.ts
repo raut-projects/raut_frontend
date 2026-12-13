@@ -46,12 +46,12 @@ export function useDashboardAlerts() {
   });
 }
 
-export function useHourlyRevenue() {
+export function useHourlyRevenue(date: string = "today") {
   return useQuery({
-    queryKey: queryKeys.dashboard.hourlyRevenue("today"),
-    queryFn: ({ signal }) => getHourlyRevenue("today", { signal }),
+    queryKey: queryKeys.dashboard.hourlyRevenue(date),
+    queryFn: ({ signal }) => getHourlyRevenue(date, { signal }),
     ...polledQueryOptions,
-    refetchInterval: 3_600_000,
+    refetchInterval: date === "today" ? 60_000 : false,
   });
 }
 
