@@ -1,5 +1,4 @@
-import { API_ROUTES, DASHBOARD_USE_MOCK_DATA } from "@/lib/config";
-import { getMockHealthServices } from "@/lib/dashboardOpsMock";
+import { API_ROUTES } from "@/lib/config";
 import type {
   DashboardAlert,
   DashboardAlertPriority,
@@ -217,6 +216,10 @@ const mapHealthService = (row: any): DashboardHealthService | null => {
         pick(metrics, ["value", "display"]),
       "—",
     ),
+    lastChecked: asString(
+      pick(service, ["last_checked", "lastChecked", "checked_at", "checkedAt"]),
+      "",
+    ),
   };
 };
 
@@ -299,7 +302,6 @@ export async function getHourlyRevenue(
 export async function getHealthServices({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<DashboardHealthService[]> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockHealthServices();
   const payload = await apiGet(API_ROUTES.healthServices, { signal });
   return asRows(payload, ["services", "items", "results"])
     .map(mapHealthService)
