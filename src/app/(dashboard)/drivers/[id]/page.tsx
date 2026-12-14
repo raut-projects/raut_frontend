@@ -39,11 +39,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { normalizeChassisNumber } from "@/schemas/onboardingSchemas";
 import {
   useApproveDocument,
   useRejectDocument,
   useRejectDriver,
+  useSetVehicleChassisNumber,
   useSubmitDriverToLatra,
   useSubmitVehicleToLatra,
   useSuspendDriver,
@@ -182,6 +185,120 @@ function InfoField({ label, value, detail = null }) {
       </dd>
       { hasValue(detail) && (
         <p className="mt-0.5 text-xs text-slate-500">{ displayValue(detail) }</p>
+      ) }
+    </div>
+  );
+}
+
+const CHASSIS_NUMBER_PATTERN = /^[A-Z0-9-]{5,30}$/;
+
+function ChassisNumberField({ vehicleId, value, canEdit }) {
+  const saveChassis = useSetVehicleChassisNumber();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+  const inputId = `chassis-${vehicleId}`;
+
+  const startEditing = () => {
+    setDraft(value ?? "");
+    setError("");
+    setEditing(true);
+  };
+
+  const save = () => {
+    const cleaned = normalizeChassisNumber(draft);
+    if (cleaned && !CHASSIS_NUMBER_PATTERN.test(cleaned)) {
+      setError("Use 5-30 letters, digits or hyphens, as on the registration card.");
+      return;
+    }
+    if (cleaned === (value ?? "")) {
+      setEditing(false);
+      return;
+    }
+    saveChassis.mutate(
+      { vehicleId, chassisNumber: cleaned || null },
+      {
+        onSuccess: () => setEditing(false),
+        onError: (mutationError) =>
+          setError(mutationError?.message ?? "Could not save the chassis number."),
+      },
+    );
+  };
+
+  if (editing) {
+    return (
+      <div className="min-w-0 py-2 sm:col-span-2">
+        <label htmlFor={ inputId } className="text-xs text-slate-500">
+          Chassis number
+        </label>
+        <form
+          className="mt-1 flex flex-wrap items-center gap-2"
+          onSubmit={ (event) => {
+            event.preventDefault();
+            save();
+          } }
+        >
+          <Input
+            id={ inputId }
+            value={ draft }
+            onChange={ (event) => {
+              setDraft(event.target.value);
+              setError("");
+            } }
+            onKeyDown={ (event) => {
+              if (event.key === "Escape") setEditing(false);
+            } }
+            maxLength={ 40 }
+            autoFocus
+            autoComplete="off"
+            spellCheck={ false }
+            placeholder="NZE121-3456789"
+            aria-invalid={ error ? "true" : "false" }
+            aria-describedby={ error ? `${inputId}-error` : undefined }
+            className="max-w-xs font-mono uppercase"
+            disabled={ saveChassis.isPending }
+          />
+          <Button type="submit" size="sm" disabled={ saveChassis.isPending }>
+            { saveChassis.isPending ? "Saving..." : "Save" }
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={ saveChassis.isPending }
+            onClick={ () => setEditing(false) }
+          >
+            Cancel
+          </Button>
+        </form>
+        { error && (
+          <p id={ `${inputId}-error` } role="alert" className="mt-1 text-xs text-rose-600">
+            { error }
+          </p>
+        ) }
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-w-0 py-2">
+      <dt className="text-xs text-slate-500">Chassis number</dt>
+      <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+        <span className="font-mono wrap-break-words">{ displayValue(value) }</span>
+        { canEdit && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 px-2 text-xs"
+            onClick={ startEditing }
+          >
+            { hasValue(value) ? "Edit" : "Add" }
+          </Button>
+        ) }
+      </dd>
+      { !hasValue(value) && (
+        <p className="mt-0.5 text-xs text-amber-700">Needed for LATRA submission.</p>
       ) }
     </div>
   );
@@ -443,6 +560,7 @@ function DriverDetailsPage() {
   const canProcessPayouts = has(PERMISSIONS.FINANCE_PAYOUTS_MANAGE);
   const canSubmitDriverToLatraPermission = has(PERMISSIONS.COMPLIANCE_DRIVERS_SUBMIT);
   const canSubmitVehicleToLatraPermission = has(PERMISSIONS.COMPLIANCE_VEHICLES_SUBMIT);
+  const canEditVehicleChassis = has(PERMISSIONS.DRIVERS_VERIFY);
   const [, setRidesDriverId] = usePageViewField("rides", "driverId");
   const [, setPayoutDriverId] = usePageViewField("payouts", "driverId");
   const [, setPayoutStatus] = usePageViewField("payouts", "status");
@@ -1702,6 +1820,13 @@ function DriverDetailsPage() {
                               <InfoField label="Year" value={ vehicleRecord?.year } />
                               <InfoField label="Color" value={ vehicleRecord?.color } />
                               <InfoField label="Plate number" value={ vehicleRecord?.plate_number } />
+                              { vehicleKey !== null && (
+                                <ChassisNumberField
+                                  vehicleId={ vehicleKey }
+                                  value={ vehicleRecord?.chassis_number ?? null }
+                                  canEdit={ canEditVehicleChassis }
+                                />
+                              ) }
                               <InfoField label="Available seats" value={ vehicleRecord?.available_seats } />
                               <InfoField label="Active" value={ vehicleRecord?.is_active } />
                               <InfoField

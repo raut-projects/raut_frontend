@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { vehicleInfoSchema } from "../schemas/onboardingSchemas";
+import {
+  normalizeChassisNumber,
+  vehicleInfoSchema,
+} from "../schemas/onboardingSchemas";
 import useOnboardingStore from "../store/onboardingStore";
 import TanzaniaPhoneInput from "../components/TanzaniaPhoneInput";
 import { useTranslation } from "../lib/i18n";
 import { uploadDocument } from "../services/uploads";
 import { apiPost } from "../services/api";
+import { ApiError } from "../services/http";
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
@@ -88,6 +92,7 @@ export default function VehicleInfoStep() {
     register,
     handleSubmit,
     setValue,
+    setError,
     watch,
     control,
     formState: { errors, isSubmitting },
@@ -248,6 +253,7 @@ export default function VehicleInfoStep() {
         year: data.year,
         color: data.color,
         plate_number: data.plateNumber.toUpperCase(),
+        chassis_number: normalizeChassisNumber(data.chassisNumber),
         available_seats: data.availableSeats,
         owner_name: data.ownerName,
         owner_email: data.ownerEmail,
@@ -266,7 +272,16 @@ export default function VehicleInfoStep() {
       nextStep();
     } catch (error) {
       console.error("Error creating vehicle:", error);
-      alert("Failed to save vehicle information. Please try again.");
+      const message =
+        error instanceof ApiError && error.status >= 400 && error.status < 500
+          ? error.message
+          : "";
+      if (/chassis/i.test(message)) {
+        setError("chassisNumber", { type: "server", message });
+        document.getElementById("chassisNumber")?.focus();
+        return;
+      }
+      alert(message || "Failed to save vehicle information. Please try again.");
     }
   };
 
@@ -431,6 +446,31 @@ export default function VehicleInfoStep() {
         />
         {errors.plateNumber && (
           <p className={errorClass}>{errors.plateNumber.message}</p>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="chassisNumber" className={labelClass}>
+          {t("chassisNumber")} <span className="text-rose-600">*</span>
+        </label>
+        <input
+          id="chassisNumber"
+          type="text"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={40}
+          {...register("chassisNumber")}
+          className={`${inputClass} uppercase font-mono`}
+          placeholder="NZE121-3456789"
+          aria-invalid={errors.chassisNumber ? "true" : "false"}
+          aria-describedby="chassisNumberHint"
+        />
+        <p id="chassisNumberHint" className="mt-1 text-xs text-slate-500">
+          {t("chassisNumberHint")}
+        </p>
+        {errors.chassisNumber && (
+          <p className={errorClass}>{errors.chassisNumber.message}</p>
         )}
       </div>
 

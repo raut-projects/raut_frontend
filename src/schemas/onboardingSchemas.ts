@@ -35,9 +35,18 @@ export const driverInfoSchema = z.object({
  * year, and `vehicleId` is present only after the backend creates the vehicle.
  * Ownership values describe how the driver holds the vehicle.
  */
+export const normalizeChassisNumber = (value: string | null | undefined) =>
+  (value ?? '').replace(/\s+/g, '').toUpperCase();
+
 export const vehicleInfoSchema = z.object({
   vehicleType: z.enum(['boda', 'car', 'bajaji']),
   plateNumber: z.string().min(3, 'Plate number required'),
+  chassisNumber: z
+    .string()
+    .refine(
+      (value) => /^[A-Z0-9-]{5,30}$/.test(normalizeChassisNumber(value)),
+      'Enter the chassis number from the registration card (5-30 letters or digits)',
+    ),
   manufacturer: z.string().min(2, 'Manufacturer required'),
   model: z.string().min(2, 'Model required'),
   year: z.number().min(2010).max(new Date().getFullYear()),

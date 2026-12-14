@@ -41,6 +41,7 @@ interface DriverInfo {
 interface VehicleInfo {
   vehicleType: 'boda' | 'car' | 'bajaji';
   plateNumber: string;
+  chassisNumber: string;
   manufacturer: string;
   model: string;
   year: number;
@@ -137,6 +138,7 @@ const useOnboardingStore = create<OnboardingStore>()(
       vehicleInfo: {
         vehicleType: 'boda',
         plateNumber: '',
+        chassisNumber: '',
         manufacturer: '',
         model: '',
         year: new Date().getFullYear(),
@@ -234,6 +236,7 @@ const useOnboardingStore = create<OnboardingStore>()(
           vehicleInfo: {
             vehicleType: 'boda',
             plateNumber: '',
+            chassisNumber: '',
             manufacturer: '',
             model: '',
             year: new Date().getFullYear(),
@@ -267,10 +270,14 @@ const useOnboardingStore = create<OnboardingStore>()(
     {
       name: 'driver-onboarding-storage',
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<OnboardingStore>;
+        const stored = (persisted ?? {}) as Partial<OnboardingStore>;
+        const saved = {
+          ...stored,
+          vehicleInfo: { ...current.vehicleInfo, ...(stored.vehicleInfo ?? {}) },
+        };
         const urlToken = getTokenFromURL();
         if (!urlToken) return { ...current, ...saved };
-        if (tokenSubject(saved.token) !== tokenSubject(urlToken)) {
+        if (tokenSubject(stored.token) !== tokenSubject(urlToken)) {
           return { ...current, token: urlToken };
         }
         return { ...current, ...saved, token: urlToken };

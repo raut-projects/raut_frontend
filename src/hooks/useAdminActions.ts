@@ -20,6 +20,7 @@ import {
   reactivateUser,
   rejectDriver,
   setUserRole,
+  setVehicleChassisNumber,
   submitDriverToLatra,
   submitTripToLatra,
   submitVehicleToLatra,
@@ -155,6 +156,24 @@ export const useUnsuspendDriver = () =>
     mutationFn: ({ driverId }: { driverId: string | number }) =>
       unsuspendDriver(driverId),
     successMessage: "Driver reinstated.",
+    invalidate: DRIVER_CACHE,
+  });
+
+/**
+ * Saves a vehicle's chassis number and refreshes the driver caches.
+ *
+ * @returns A React Query mutation; call `mutate({ vehicleId, chassisNumber })`.
+ */
+export const useSetVehicleChassisNumber = () =>
+  useAction({
+    mutationFn: ({
+      vehicleId,
+      chassisNumber,
+    }: {
+      vehicleId: string | number;
+      chassisNumber: string | null;
+    }) => setVehicleChassisNumber(vehicleId, chassisNumber),
+    successMessage: "Chassis number saved.",
     invalidate: DRIVER_CACHE,
   });
 

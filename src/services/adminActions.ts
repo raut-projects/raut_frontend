@@ -47,6 +47,16 @@ export const unsuspendDriver = (driverId) =>
 export const submitVehicleToLatra = (vehicleId) =>
   apiPost(API_ROUTES.latraSubmitVehicle(vehicleId));
 
+/**
+ * Sets or clears a vehicle's chassis number (from the registration card).
+ * PUT /admin/vehicles/:vehicleId/chassis-number with `{ chassis_number }`.
+ * Throws ApiError on failure, including 409 when another vehicle has it.
+ */
+export const setVehicleChassisNumber = (vehicleId, chassisNumber) =>
+  apiPut(API_ROUTES.vehicleChassisNumber(String(vehicleId)), {
+    chassis_number: chassisNumber,
+  });
+
 export const submitDriverToLatra = (driverId) =>
   apiPost(API_ROUTES.latraSubmitDriver(driverId));
 

@@ -95,6 +95,8 @@ export const API_ROUTES = {
   drivers: "/admin/drivers",
   driverDetail: (driverId: string) =>
     `/admin/drivers/${encodeURIComponent(driverId)}`,
+  vehicleChassisNumber: (vehicleId: string) =>
+    `/admin/vehicles/${encodeURIComponent(vehicleId)}/chassis-number`,
   latraSubmitVehicle: (vehicleId: string) =>
     `/latra/submit/vehicle/${encodeURIComponent(vehicleId)}`,
   latraSubmitDriver: (driverId: string) =>
