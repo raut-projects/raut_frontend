@@ -6,6 +6,18 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { getLanguageFromURL, getTokenFromURL, type Language } from '../lib/i18n';
 
+function tokenSubject(token: string | null | undefined): string | null {
+  if (!token) return null;
+  try {
+    const payload = token.split('.')[1] ?? '';
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+    return typeof sub === 'string' ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Step 1 draft; `languagePreference` is the UI locale code. */
 interface PersonalInfo {
   firstName: string;
@@ -254,6 +266,15 @@ const useOnboardingStore = create<OnboardingStore>()(
     }),
     {
       name: 'driver-onboarding-storage',
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<OnboardingStore>;
+        const urlToken = getTokenFromURL();
+        if (!urlToken) return { ...current, ...saved };
+        if (tokenSubject(saved.token) !== tokenSubject(urlToken)) {
+          return { ...current, token: urlToken };
+        }
+        return { ...current, ...saved, token: urlToken };
+      },
     }
   )
 );
