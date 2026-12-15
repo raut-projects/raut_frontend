@@ -30,6 +30,7 @@ interface PersonalInfo {
 interface DriverInfo {
   nationalIdNumber: string;
   licenseNumber: string;
+  licenseCategory: string;
   profilePhotoUrl: string;
   licensePhotoUrl: string;
 }
@@ -131,6 +132,7 @@ const useOnboardingStore = create<OnboardingStore>()(
       driverInfo: {
         nationalIdNumber: '',
         licenseNumber: '',
+        licenseCategory: '',
         profilePhotoUrl: '',
         licensePhotoUrl: '',
       },
@@ -230,6 +232,7 @@ const useOnboardingStore = create<OnboardingStore>()(
           driverInfo: {
             nationalIdNumber: '',
             licenseNumber: '',
+            licenseCategory: '',
             profilePhotoUrl: '',
             licensePhotoUrl: '',
           },
@@ -273,6 +276,7 @@ const useOnboardingStore = create<OnboardingStore>()(
         const stored = (persisted ?? {}) as Partial<OnboardingStore>;
         const saved = {
           ...stored,
+          driverInfo: { ...current.driverInfo, ...(stored.driverInfo ?? {}) },
           vehicleInfo: { ...current.vehicleInfo, ...(stored.vehicleInfo ?? {}) },
         };
         const urlToken = getTokenFromURL();

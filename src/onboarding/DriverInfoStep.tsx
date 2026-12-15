@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { driverInfoSchema } from "../schemas/onboardingSchemas";
+import {
+  driverInfoSchema,
+  LICENCE_CATEGORIES,
+  normalizeLicenceNumber,
+} from "../schemas/onboardingSchemas";
 import useOnboardingStore from "../store/onboardingStore";
 import { useTranslation } from "../lib/i18n";
 import { uploadDocument } from "../services/uploads";
 import { apiPut } from "../services/api";
+import { ApiError } from "../services/http";
 
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
@@ -94,7 +99,8 @@ export default function DriverInfoStep() {
         email: personalInfo.email,
         language_preference: personalInfo.languagePreference,
         national_id_number: data.nationalIdNumber.toUpperCase(),
-        driver_license_number: data.licenseNumber.toUpperCase(),
+        driver_license_number: normalizeLicenceNumber(data.licenseNumber),
+        license_category: data.licenseCategory,
         profile_photo_url: data.profilePhotoUrl,
       });
 
@@ -103,7 +109,11 @@ export default function DriverInfoStep() {
       nextStep();
     } catch (error) {
       console.error("Error updating profile:", error);
-      alert("Failed to save driver information. Please try again.");
+      const message =
+        error instanceof ApiError && error.status >= 400 && error.status < 500
+          ? error.message
+          : "";
+      alert(message || "Failed to save driver information. Please try again.");
     }
   };
 
@@ -237,13 +247,48 @@ export default function DriverInfoStep() {
           { t("licenseNumber") } <span className="text-rose-600">*</span>
         </label>
         <input
+          id="licenseNumber"
           type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={ 14 }
           { ...register("licenseNumber") }
-          className={ `${inputClass} uppercase` }
-          placeholder={ t("licenseNumber") }
+          className={ `${inputClass} font-mono` }
+          placeholder="4000123454"
+          aria-invalid={ errors.licenseNumber ? "true" : "false" }
+          aria-describedby="licenseNumberHint"
         />
+        <p id="licenseNumberHint" className="mt-1 text-xs text-slate-500">
+          { t("licenseNumberHint") }
+        </p>
         { errors.licenseNumber && (
           <p className={ errorClass }>{ errors.licenseNumber.message }</p>
+        ) }
+      </div>
+
+      <div>
+        <label htmlFor="licenseCategory" className={ labelClass }>
+          { t("licenseCategory") } <span className="text-rose-600">*</span>
+        </label>
+        <select
+          id="licenseCategory"
+          { ...register("licenseCategory") }
+          className={ inputClass }
+          aria-invalid={ errors.licenseCategory ? "true" : "false" }
+          aria-describedby="licenseCategoryHint"
+        >
+          <option value="">{ t("selectLicenseCategory") }</option>
+          { LICENCE_CATEGORIES.map((category) => (
+            <option key={ category } value={ category }>
+              { category }
+            </option>
+          )) }
+        </select>
+        <p id="licenseCategoryHint" className="mt-1 text-xs text-slate-500">
+          { t("licenseCategoryHint") }
+        </p>
+        { errors.licenseCategory && (
+          <p className={ errorClass }>{ errors.licenseCategory.message }</p>
         ) }
       </div>
 

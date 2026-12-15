@@ -57,6 +57,17 @@ export const setVehicleChassisNumber = (vehicleId, chassisNumber) =>
     chassis_number: chassisNumber,
   });
 
+/**
+ * Corrects a driver's licence number and class (from the licence photo).
+ * PUT /admin/drivers/:driverId/licence with
+ * `{ driver_license_number, license_category }`. Throws ApiError on failure.
+ */
+export const setDriverLicence = (driverId, licenceNumber, licenceCategory) =>
+  apiPut(API_ROUTES.driverLicence(String(driverId)), {
+    driver_license_number: licenceNumber,
+    license_category: licenceCategory,
+  });
+
 export const submitDriverToLatra = (driverId) =>
   apiPost(API_ROUTES.latraSubmitDriver(driverId));
 

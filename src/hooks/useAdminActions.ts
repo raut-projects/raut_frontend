@@ -19,6 +19,7 @@ import {
   deleteUser,
   reactivateUser,
   rejectDriver,
+  setDriverLicence,
   setUserRole,
   setVehicleChassisNumber,
   submitDriverToLatra,
@@ -174,6 +175,27 @@ export const useSetVehicleChassisNumber = () =>
       chassisNumber: string | null;
     }) => setVehicleChassisNumber(vehicleId, chassisNumber),
     successMessage: "Chassis number saved.",
+    invalidate: DRIVER_CACHE,
+  });
+
+/**
+ * Saves a driver's licence number and class and refreshes the driver caches.
+ *
+ * @returns A React Query mutation; call
+ * `mutate({ driverId, licenceNumber, licenceCategory })`.
+ */
+export const useSetDriverLicence = () =>
+  useAction({
+    mutationFn: ({
+      driverId,
+      licenceNumber,
+      licenceCategory,
+    }: {
+      driverId: string | number;
+      licenceNumber: string | null;
+      licenceCategory: string | null;
+    }) => setDriverLicence(driverId, licenceNumber, licenceCategory),
+    successMessage: "Licence saved.",
     invalidate: DRIVER_CACHE,
   });
 

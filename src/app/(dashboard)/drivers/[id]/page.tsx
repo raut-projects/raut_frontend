@@ -41,11 +41,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { normalizeChassisNumber } from "@/schemas/onboardingSchemas";
+import {
+  LICENCE_CATEGORIES,
+  normalizeChassisNumber,
+  normalizeLicenceNumber,
+} from "@/schemas/onboardingSchemas";
 import {
   useApproveDocument,
   useRejectDocument,
   useRejectDriver,
+  useSetDriverLicence,
   useSetVehicleChassisNumber,
   useSubmitDriverToLatra,
   useSubmitVehicleToLatra,
@@ -191,6 +196,156 @@ function InfoField({ label, value, detail = null }) {
 }
 
 const CHASSIS_NUMBER_PATTERN = /^[A-Z0-9-]{5,30}$/;
+
+function DriverLicenceField({ driverId, number, category, canEdit }) {
+  const saveLicence = useSetDriverLicence();
+  const [editing, setEditing] = useState(false);
+  const [draftNumber, setDraftNumber] = useState("");
+  const [draftCategory, setDraftCategory] = useState("");
+  const [error, setError] = useState("");
+  const idBase = `licence-${driverId}`;
+  const numberValid = /^\d{10}$/.test(normalizeLicenceNumber(number));
+
+  const startEditing = () => {
+    setDraftNumber(number ?? "");
+    setDraftCategory(category ?? "");
+    setError("");
+    setEditing(true);
+  };
+
+  const save = () => {
+    const cleanedNumber = normalizeLicenceNumber(draftNumber);
+    if (!/^\d{10}$/.test(cleanedNumber)) {
+      setError("Licence number must be exactly 10 digits.");
+      return;
+    }
+    if (!(LICENCE_CATEGORIES as readonly string[]).includes(draftCategory)) {
+      setError("Choose the licence class.");
+      return;
+    }
+    if (cleanedNumber === (number ?? "") && draftCategory === (category ?? "")) {
+      setEditing(false);
+      return;
+    }
+    saveLicence.mutate(
+      { driverId, licenceNumber: cleanedNumber, licenceCategory: draftCategory },
+      {
+        onSuccess: () => setEditing(false),
+        onError: (mutationError) =>
+          setError(mutationError?.message ?? "Could not save the licence."),
+      },
+    );
+  };
+
+  if (editing) {
+    return (
+      <div className="min-w-0 py-2 sm:col-span-2">
+        <p className="text-xs text-slate-500">Driving licence</p>
+        <form
+          className="mt-1 flex flex-wrap items-end gap-2"
+          onSubmit={ (event) => {
+            event.preventDefault();
+            save();
+          } }
+        >
+          <div>
+            <label htmlFor={ `${idBase}-number` } className="text-xs text-slate-500">
+              Number (10 digits)
+            </label>
+            <Input
+              id={ `${idBase}-number` }
+              value={ draftNumber }
+              onChange={ (event) => {
+                setDraftNumber(event.target.value);
+                setError("");
+              } }
+              onKeyDown={ (event) => {
+                if (event.key === "Escape") setEditing(false);
+              } }
+              inputMode="numeric"
+              maxLength={ 14 }
+              autoFocus
+              autoComplete="off"
+              placeholder="4000123454"
+              aria-invalid={ error ? "true" : "false" }
+              className="w-40 font-mono"
+              disabled={ saveLicence.isPending }
+            />
+          </div>
+          <div>
+            <label htmlFor={ `${idBase}-class` } className="text-xs text-slate-500">
+              Class
+            </label>
+            <select
+              id={ `${idBase}-class` }
+              value={ draftCategory }
+              onChange={ (event) => {
+                setDraftCategory(event.target.value);
+                setError("");
+              } }
+              className="block h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+              disabled={ saveLicence.isPending }
+            >
+              <option value="">Select</option>
+              { LICENCE_CATEGORIES.map((option) => (
+                <option key={ option } value={ option }>
+                  { option }
+                </option>
+              )) }
+            </select>
+          </div>
+          <Button type="submit" size="sm" disabled={ saveLicence.isPending }>
+            { saveLicence.isPending ? "Saving..." : "Save" }
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={ saveLicence.isPending }
+            onClick={ () => setEditing(false) }
+          >
+            Cancel
+          </Button>
+        </form>
+        { error && (
+          <p role="alert" className="mt-1 text-xs text-rose-600">
+            { error }
+          </p>
+        ) }
+      </div>
+    );
+  }
+
+  const missing = !numberValid || !hasValue(category);
+
+  return (
+    <div className="min-w-0 py-2">
+      <dt className="text-xs text-slate-500">Driving licence</dt>
+      <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+        <span className="font-mono">{ displayValue(number) }</span>
+        <span className="text-slate-500">
+          Class { hasValue(category) ? category : "—" }
+        </span>
+        { canEdit && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 px-2 text-xs"
+            onClick={ startEditing }
+          >
+            Edit
+          </Button>
+        ) }
+      </dd>
+      { missing && (
+        <p className="mt-0.5 text-xs text-amber-700">
+          LATRA needs a 10-digit number and the licence class.
+        </p>
+      ) }
+    </div>
+  );
+}
 
 function ChassisNumberField({ vehicleId, value, canEdit }) {
   const saveChassis = useSetVehicleChassisNumber();
@@ -1544,6 +1699,12 @@ function DriverDetailsPage() {
                     }
                   />
                   <InfoField label="Reference number" value={ latra.referenceNumber } />
+                  <DriverLicenceField
+                    driverId={ String(driverId) }
+                    number={ driver.profile?.driver_license_number ?? null }
+                    category={ driver.profile?.license_category ?? null }
+                    canEdit={ canEditVehicleChassis }
+                  />
                 </dl>
                 { hasValue(latra.errorMessage) && (
                   <div

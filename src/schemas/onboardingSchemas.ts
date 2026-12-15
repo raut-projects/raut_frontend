@@ -19,13 +19,44 @@ export const personalInfoSchema = z.object({
   languagePreference: z.enum(['en', 'sw']),
 });
 
+export const LICENCE_CATEGORIES = [
+  'A',
+  'A1',
+  'A2',
+  'A3',
+  'B',
+  'C',
+  'C1',
+  'C2',
+  'C3',
+  'D',
+  'E',
+  'F',
+  'G',
+  'H',
+] as const;
+
+export const normalizeLicenceNumber = (value: string | null | undefined) =>
+  (value ?? '').replace(/[\s-]+/g, '');
+
 /**
  * Step 2: driver identity and licence. The photo URLs are required strings
  * populated after upload, not remote file contents.
  */
 export const driverInfoSchema = z.object({
   nationalIdNumber: z.string().min(10, 'At least 10 characters'),
-  licenseNumber: z.string().min(8, 'At least 8 characters'),
+  licenseNumber: z
+    .string()
+    .refine(
+      (value) => /^\d{10}$/.test(normalizeLicenceNumber(value)),
+      'Licence number must be exactly 10 digits',
+    ),
+  licenseCategory: z
+    .string()
+    .refine(
+      (value) => (LICENCE_CATEGORIES as readonly string[]).includes(value),
+      'Choose the class shown on your licence',
+    ),
   profilePhotoUrl: z.string().min(1, 'Profile photo required'),
   licensePhotoUrl: z.string().min(1, 'License photo required'),
 });
