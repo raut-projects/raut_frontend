@@ -43,9 +43,13 @@ export const vehicleInfoSchema = z.object({
   plateNumber: z.string().min(3, 'Plate number required'),
   chassisNumber: z
     .string()
+    .optional()
     .refine(
-      (value) => /^[A-Z0-9-]{5,30}$/.test(normalizeChassisNumber(value)),
-      'Enter the chassis number from the registration card (5-30 letters or digits)',
+      (value) => {
+        const cleaned = normalizeChassisNumber(value);
+        return cleaned === '' || /^[A-Z0-9-]{5,30}$/.test(cleaned);
+      },
+      'Use 5-30 letters or digits, as on the registration card, or leave it empty',
     ),
   manufacturer: z.string().min(2, 'Manufacturer required'),
   model: z.string().min(2, 'Model required'),

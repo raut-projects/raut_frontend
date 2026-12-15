@@ -253,7 +253,7 @@ export default function VehicleInfoStep() {
         year: data.year,
         color: data.color,
         plate_number: data.plateNumber.toUpperCase(),
-        chassis_number: normalizeChassisNumber(data.chassisNumber),
+        chassis_number: normalizeChassisNumber(data.chassisNumber) || null,
         available_seats: data.availableSeats,
         owner_name: data.ownerName,
         owner_email: data.ownerEmail,
@@ -451,7 +451,8 @@ export default function VehicleInfoStep() {
 
       <div>
         <label htmlFor="chassisNumber" className={labelClass}>
-          {t("chassisNumber")} <span className="text-rose-600">*</span>
+          {t("chassisNumber")}{" "}
+          <span className="font-normal text-slate-500">({t("optional")})</span>
         </label>
         <input
           id="chassisNumber"
