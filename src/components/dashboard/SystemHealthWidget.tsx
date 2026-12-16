@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Activity, ArrowUpRight, CheckCircle2, TriangleAlert } from "lucide-react";
 
 import { QueryError } from "@/components/queryStates";
+import { formatHealthSampleTime } from "@/components/systemHealth/healthBadges";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHealthServices } from "@/hooks/useDashboardOps";
 import type { DashboardHealthService } from "@/types/dashboardOps";
@@ -36,6 +37,11 @@ export function SystemHealthWidget() {
   const { data, isPending, isError, error, refetch } = useHealthServices();
   const services = (data ?? []) as DashboardHealthService[];
   const degraded = services.filter((service) => service.status !== "healthy").length;
+  const lastChecked = services
+    .map((service) => service.lastChecked)
+    .filter(Boolean)
+    .sort()
+    .pop();
 
   return (
     <section aria-label="System health">
@@ -113,7 +119,9 @@ export function SystemHealthWidget() {
       { !isPending && !isError && services.length > 0 && degraded === 0 && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
           <CheckCircle2 className="size-3.5 text-emerald-600" aria-hidden="true" />
-          Last checked just now
+          { lastChecked
+            ? `Last checked ${formatHealthSampleTime(lastChecked)}`
+            : "All checks passed" }
         </p>
       ) }
     </section>

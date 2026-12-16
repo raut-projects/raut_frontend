@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Area,
   AreaChart,
@@ -74,22 +75,72 @@ const normalizePoints = (payload: unknown) => {
   });
 };
 
+const eatTodayInput = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Africa/Dar_es_Salaam",
+  }).format(new Date());
+
+const formatSelectedDate = (value: string) => {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+};
+
 export function HourlyRevenueChart() {
-  const { data, isPending, isError, error, refetch } = useHourlyRevenue();
+  const [mode, setMode] = useState<"today" | "custom">("today");
+  const [customDate, setCustomDate] = useState(eatTodayInput);
+  const selectedDate = mode === "today" ? "today" : customDate;
+  const { data, isPending, isError, error, refetch } = useHourlyRevenue(selectedDate);
   const points = normalizePoints(data);
   const total = points.reduce((sum, point) => sum + point.revenue, 0);
+  const dayLabel = mode === "today" ? "Today" : formatSelectedDate(customDate);
+  const maxDate = eatTodayInput();
 
   return (
     <section aria-label="Hourly revenue">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">Hourly revenue</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Today, by hour</p>
+          <p className="mt-0.5 text-xs text-slate-500">{dayLabel}, by hour</p>
         </div>
         {!isPending && !isError && (
           <span className="text-sm font-semibold tabular-nums text-slate-900">
             {formatMoney(total)}
           </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
+        <select
+          value={mode}
+          onChange={(event) =>
+            setMode(event.target.value === "custom" ? "custom" : "today")
+          }
+          aria-label="Filter hourly revenue by date"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+        >
+          <option value="today">Today</option>
+          <option value="custom">Custom date</option>
+        </select>
+        {mode === "custom" && (
+          <input
+            type="date"
+            value={customDate}
+            max={maxDate}
+            onChange={(event) =>
+              setCustomDate(event.target.value || eatTodayInput())
+            }
+            aria-label="Hourly revenue custom date"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
         )}
       </div>
 
@@ -107,7 +158,7 @@ export function HourlyRevenueChart() {
 
       {!isPending && !isError && points.length === 0 && (
         <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-          No revenue recorded today.
+          No revenue recorded for {dayLabel.toLowerCase()}.
         </div>
       )}
 
@@ -115,7 +166,7 @@ export function HourlyRevenueChart() {
         <div
           className="pt-4"
           role="img"
-          aria-label="Hourly revenue for today"
+          aria-label={`Hourly revenue for ${dayLabel}`}
         >
           <ResponsiveContainer width="100%" height={chartHeight}>
             <AreaChart data={points} margin={chartMargin}>

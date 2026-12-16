@@ -6,13 +6,6 @@ import { DASHBOARD_USE_MOCK_DATA, DASHBOARD_WS_URL } from "@/lib/config";
 import { polledQueryOptions } from "@/lib/queryClient";
 import { queryKeys } from "@/lib/queryKeys";
 import {
-  getMockDashboardStats,
-  nextMockCompletedRevenue,
-  nextMockDashboardAlert,
-  nextMockDriverCount,
-  nextMockStatsUpdate,
-} from "@/lib/dashboardOpsMock";
-import {
   getDashboardAlerts,
   getDashboardStats,
   getHealthServices,
@@ -53,12 +46,12 @@ export function useDashboardAlerts() {
   });
 }
 
-export function useHourlyRevenue() {
+export function useHourlyRevenue(date: string = "today") {
   return useQuery({
-    queryKey: queryKeys.dashboard.hourlyRevenue("today"),
-    queryFn: ({ signal }) => getHourlyRevenue("today", { signal }),
+    queryKey: queryKeys.dashboard.hourlyRevenue(date),
+    queryFn: ({ signal }) => getHourlyRevenue(date, { signal }),
     ...polledQueryOptions,
-    refetchInterval: 3_600_000,
+    refetchInterval: date === "today" ? 60_000 : false,
   });
 }
 
@@ -78,70 +71,6 @@ export function useDashboardRealtime() {
   );
 
   useEffect(() => {
-    if (!DASHBOARD_USE_MOCK_DATA) return;
-    let tick = 0;
-    const timer = setInterval(() => {
-      tick += 1;
-      if (tick % 3 === 0) {
-        queryClient.setQueryData<DashboardStats>(
-          queryKeys.dashboard.stats,
-          (current) =>
-            current ? nextMockStatsUpdate(current) : getMockDashboardStats(),
-        );
-      } else if (tick % 3 === 1) {
-        queryClient.setQueryData<DashboardStats>(
-          queryKeys.dashboard.stats,
-          (current) => {
-            if (!current) return current;
-            const todayRevenue = nextMockCompletedRevenue(current.todayRevenue);
-            const fare = todayRevenue - current.todayRevenue;
-            queryClient.setQueryData<HourlyRevenuePoint[]>(
-              queryKeys.dashboard.hourlyRevenue("today"),
-              (points) =>
-                points?.length
-                  ? points.map((point, index) =>
-                      index === points.length - 1
-                        ? { ...point, amount: point.amount + fare }
-                        : point,
-                    )
-                  : points,
-            );
-            return {
-              ...current,
-              todayRevenue,
-              activeRides: Math.max(0, current.activeRides - 1),
-              updatedAt: new Date().toISOString(),
-            };
-          },
-        );
-      } else {
-        queryClient.setQueryData<DashboardStats>(
-          queryKeys.dashboard.stats,
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  onlineDrivers: nextMockDriverCount(current.onlineDrivers),
-                  updatedAt: new Date().toISOString(),
-                }
-              : current,
-        );
-      }
-      if (tick % 4 === 0) {
-        const alert = nextMockDashboardAlert();
-        queryClient.setQueryData<DashboardAlert[]>(
-          queryKeys.dashboard.alerts,
-          (current) =>
-            current?.some((entry) => entry.id === alert.id)
-              ? current
-              : [alert, ...(current ?? [])],
-        );
-      }
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [queryClient]);
-
-  useEffect(() => {
     if (DASHBOARD_USE_MOCK_DATA || !DASHBOARD_WS_URL) return;
     const handleMessage = (message: DashboardRealtimeMessage) => {
       const payload = asRecord(message.data);
@@ -150,7 +79,9 @@ export function useDashboardRealtime() {
         queryClient.setQueryData<DashboardStats>(
           queryKeys.dashboard.stats,
           (current) =>
-            current ? { ...current, ...(payload as Partial<DashboardStats>) } : current,
+            current
+              ? { ...current, ...(payload as Partial<DashboardStats>) }
+              : current,
         );
         return;
       }
@@ -196,7 +127,8 @@ export function useDashboardRealtime() {
                 : Math.max(
                     0,
                     current.onlineDrivers +
-                      (payload?.online === false || payload?.status === "offline"
+                      (payload?.online === false ||
+                      payload?.status === "offline"
                         ? -1
                         : 1),
                   );

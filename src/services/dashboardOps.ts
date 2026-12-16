@@ -1,10 +1,4 @@
-import { API_ROUTES, DASHBOARD_USE_MOCK_DATA } from "@/lib/config";
-import {
-  getMockDashboardAlerts,
-  getMockDashboardStats,
-  getMockHealthServices,
-  getMockHourlyRevenue,
-} from "@/lib/dashboardOpsMock";
+import { API_ROUTES } from "@/lib/config";
 import type {
   DashboardAlert,
   DashboardAlertPriority,
@@ -161,15 +155,33 @@ const mapHourlyPoint = (row: any): HourlyRevenuePoint | null => {
   };
 };
 
-const mapHealthState = (value: any, fallback: HealthServiceState): HealthServiceState => {
+const mapHealthState = (
+  value: any,
+  fallback: HealthServiceState,
+): HealthServiceState => {
   const raw = asString(value, "").toLowerCase();
-  if (raw === "healthy" || raw === "ok" || raw === "up" || raw === "operational") {
+  if (
+    raw === "healthy" ||
+    raw === "ok" ||
+    raw === "up" ||
+    raw === "operational"
+  ) {
     return "healthy";
   }
-  if (raw === "degraded" || raw === "warning" || raw === "warn" || raw === "partial") {
+  if (
+    raw === "degraded" ||
+    raw === "warning" ||
+    raw === "warn" ||
+    raw === "partial"
+  ) {
     return "degraded";
   }
-  if (raw === "unhealthy" || raw === "down" || raw === "outage" || raw === "error") {
+  if (
+    raw === "unhealthy" ||
+    raw === "down" ||
+    raw === "outage" ||
+    raw === "error"
+  ) {
     return "unhealthy";
   }
   return HEALTH_STATES.includes(raw as HealthServiceState)
@@ -204,17 +216,30 @@ const mapHealthService = (row: any): DashboardHealthService | null => {
         pick(metrics, ["value", "display"]),
       "—",
     ),
+    lastChecked: asString(
+      pick(service, ["last_checked", "lastChecked", "checked_at", "checkedAt"]),
+      "",
+    ),
   };
 };
 
 export async function getDashboardStats({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<DashboardStats> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockDashboardStats();
   const payload = await apiGet(API_ROUTES.dashboardStats, { signal });
-  const data = asObject(pick(asObject(payload), ["stats", "summary"])) ??
+  const data =
+    asObject(pick(asObject(payload), ["stats", "summary"])) ??
     asObject(payload);
-  const fallback = getMockDashboardStats();
+  const fallback: DashboardStats = {
+    activeRides: 0,
+    activeRidesDelta: { value: 0, label: "vs yesterday", direction: "flat" },
+    todayRevenue: 0,
+    todayRevenueDelta: { value: 0, label: "vs yesterday", direction: "flat" },
+    onlineDrivers: 0,
+    onlineDriversDelta: { value: 0, label: "vs yesterday", direction: "flat" },
+    urgentIssues: 0,
+    updatedAt: "",
+  };
   return {
     activeRides: toNumber(
       pick(data, ["active_rides", "activeRides"]),
@@ -254,7 +279,6 @@ export async function getDashboardStats({
 export async function getDashboardAlerts({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<DashboardAlert[]> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockDashboardAlerts();
   const payload = await apiGet(API_ROUTES.dashboardAlerts, { signal });
   return asRows(payload, ["alerts", "items", "results"])
     .map(mapAlert)
@@ -265,7 +289,6 @@ export async function getHourlyRevenue(
   date: string = "today",
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<HourlyRevenuePoint[]> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockHourlyRevenue();
   const payload = await apiGet(API_ROUTES.analyticsRevenueHourly, {
     params: { date },
     signal,
@@ -279,7 +302,6 @@ export async function getHourlyRevenue(
 export async function getHealthServices({
   signal,
 }: { signal?: AbortSignal } = {}): Promise<DashboardHealthService[]> {
-  if (DASHBOARD_USE_MOCK_DATA) return getMockHealthServices();
   const payload = await apiGet(API_ROUTES.healthServices, { signal });
   return asRows(payload, ["services", "items", "results"])
     .map(mapHealthService)

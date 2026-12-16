@@ -52,4 +52,5 @@ export interface DashboardHealthService {
   status: HealthServiceState
   metricLabel: string
   metricValue: string
+  lastChecked: string
 }
