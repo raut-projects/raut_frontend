@@ -32,6 +32,15 @@ import {
   updateSettings,
   updateTemplate,
 } from "@/services/messaging";
+import {
+  type EmailTemplatePatch,
+  type EmailTheme,
+  listEmailTemplates,
+  previewEmailTemplate,
+  searchUsers,
+  sendNotification,
+  updateEmailTemplate,
+} from "@/services/staffMessaging";
 
 function useInvalidate() {
   const queryClient = useQueryClient();
@@ -146,5 +155,50 @@ export function useSaveMessagingSettings() {
   return useMutation({
     mutationFn: (payload: Partial<MessagingSettings>) => updateSettings(payload),
     onSuccess: invalidate,
+  });
+}
+
+export const useUserSearch = (search: string) =>
+  useQuery({
+    queryKey: queryKeys.messaging.userSearch(search),
+    queryFn: () => searchUsers(search),
+    enabled: search.trim().length >= 2,
+    placeholderData: keepPreviousData,
+  });
+
+export function useSendNotification() {
+  return useMutation({ mutationFn: sendNotification });
+}
+
+export const useEmailTemplates = (enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.messaging.emailTemplates(),
+    queryFn: listEmailTemplates,
+    enabled,
+  });
+
+export function useSaveEmailTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, patch }: { key: string; patch: EmailTemplatePatch }) =>
+      updateEmailTemplate(key, patch),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.messaging.emailTemplates(),
+      }),
+  });
+}
+
+export function usePreviewEmailTemplate() {
+  return useMutation({
+    mutationFn: ({
+      key,
+      variables,
+      theme,
+    }: {
+      key: string;
+      variables: Record<string, string>;
+      theme?: EmailTheme;
+    }) => previewEmailTemplate(key, variables, theme),
   });
 }

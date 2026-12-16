@@ -256,6 +256,11 @@ export const API_ROUTES = {
   messagingAudienceCount: "/messaging/campaigns/audience-count",
   messagingSends: "/messaging/sends",
   messagingSettings: "/messaging/settings",
+  notificationsSend: "/notifications/send",
+  emailTemplates: "/email-templates",
+  emailTemplate: (key: string) => `/email-templates/${encodeURIComponent(key)}`,
+  emailTemplatePreview: (key: string) =>
+    `/email-templates/${encodeURIComponent(key)}/preview`,
 };
 
 /**

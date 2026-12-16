@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 
 import { Can } from "@/components/Can";
 import { CampaignEditor } from "@/components/messaging/CampaignEditor";
+import { EmailDesignsTab } from "@/components/messaging/EmailDesignsTab";
+import { SendNowTab } from "@/components/messaging/SendNowTab";
 import { ReminderEditor } from "@/components/messaging/ReminderEditor";
 import { TemplateEditor } from "@/components/messaging/TemplateEditor";
 import {
@@ -49,12 +51,14 @@ import {
 } from "@/lib/messaging";
 import { PERMISSIONS } from "@/lib/permissions";
 
-type Tab = "reminders" | "templates" | "campaigns" | "history" | "rules";
+type Tab = "reminders" | "templates" | "campaigns" | "send" | "emails" | "history" | "rules";
 
-const TABS: { value: Tab; label: string }[] = [
+const TABS: { value: Tab; label: string; permission?: string }[] = [
   { value: "reminders", label: "Reminders" },
   { value: "templates", label: "Messages" },
   { value: "campaigns", label: "Campaigns" },
+  { value: "send", label: "Send now", permission: PERMISSIONS.PLATFORM_ADMINS_MANAGE },
+  { value: "emails", label: "Email designs", permission: PERMISSIONS.PLATFORM_CONFIG_READ },
   { value: "history", label: "History" },
   { value: "rules", label: "Rules" },
 ];
@@ -71,6 +75,8 @@ function Rows() {
 
 export default function MessagesPage() {
   const [tab, setTab] = useState<Tab>("reminders");
+  const { has } = usePermissions();
+  const tabs = TABS.filter((item) => !item.permission || has(item.permission));
   const catalog = useMessagingCatalog();
   const overview = useMessagingOverview();
   const templates = useMessageTemplates();
@@ -100,7 +106,7 @@ export default function MessagesPage() {
       </dl>
 
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
-        { TABS.map((item) => (
+        { tabs.map((item) => (
           <button
             key={ item.value }
             type="button"
@@ -129,6 +135,8 @@ export default function MessagesPage() {
         />
       ) }
       { tab === "campaigns" && <CampaignsTab catalog={ catalog.data } templates={ templates.data ?? [] } /> }
+      { tab === "send" && has(PERMISSIONS.PLATFORM_ADMINS_MANAGE) && <SendNowTab /> }
+      { tab === "emails" && has(PERMISSIONS.PLATFORM_CONFIG_READ) && <EmailDesignsTab /> }
       { tab === "history" && <HistoryTab /> }
       { tab === "rules" && <RulesTab /> }
     </div>

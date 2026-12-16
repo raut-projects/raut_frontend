@@ -204,5 +204,7 @@ export const queryKeys = {
     sends: (params: Record<string, unknown>) =>
       ["messaging", "sends", params] as const,
     settings: () => ["messaging", "settings"] as const,
+    emailTemplates: () => ["messaging", "email-templates"] as const,
+    userSearch: (q: string) => ["messaging", "user-search", q] as const,
   },
 };
