@@ -19,6 +19,7 @@ export type NavIconName =
   | "bando"
   | "promotions"
   | "referrals"
+  | "messages"
   | "support"
   | "analytics"
   | "submissions"
@@ -77,6 +78,10 @@ export const ROUTE_RULES: {
   {
     matches: startsWith("/bando"),
     permission: PERMISSIONS.PLATFORM_CONFIG_READ,
+  },
+  {
+    matches: startsWith("/marketing/messages"),
+    permission: PERMISSIONS.MESSAGING_READ,
   },
   {
     matches: startsWith("/marketing/referrals"),
@@ -232,6 +237,12 @@ export const NAV_GROUPS: NavGroup[] = [
         url: "/marketing/referrals",
         icon: "referrals",
         permission: PERMISSIONS.MARKETING_REFERRALS_READ,
+      },
+      {
+        title: "Messages",
+        url: "/marketing/messages",
+        icon: "messages",
+        permission: PERMISSIONS.MESSAGING_READ,
       },
     ],
   },

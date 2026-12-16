@@ -191,4 +191,18 @@ export const queryKeys = {
     all: ["bando"] as const,
     plans: () => ["bando", "plans"] as const,
   },
+  messaging: {
+    all: ["messaging"] as const,
+    catalog: () => ["messaging", "catalog"] as const,
+    overview: () => ["messaging", "overview"] as const,
+    templates: () => ["messaging", "templates"] as const,
+    automations: () => ["messaging", "automations"] as const,
+    audience: (id: string) => ["messaging", "audience", id] as const,
+    campaigns: () => ["messaging", "campaigns"] as const,
+    audienceCount: (audience: string) =>
+      ["messaging", "audience-count", audience] as const,
+    sends: (params: Record<string, unknown>) =>
+      ["messaging", "sends", params] as const,
+    settings: () => ["messaging", "settings"] as const,
+  },
 };
