@@ -108,6 +108,16 @@ function FieldControl({
             </option>
           )) }
         </select>
+      ) : spec.type === "phones" ? (
+        <Textarea
+          id={ id }
+          value={ String(draft[spec.key] ?? "") }
+          placeholder={ spec.placeholder }
+          aria-invalid={ error ? true : undefined }
+          disabled={ locked }
+          onChange={ (event) => onChange(spec.key, event.target.value) }
+          className="min-h-24 border-slate-200 bg-white font-mono text-sm disabled:text-slate-500"
+        />
       ) : spec.type === "json" ? (
         <Textarea
           id={ id }
@@ -270,7 +280,7 @@ export function ConfigSection({
                       locked={
                         Boolean(spec.readOnly) ||
                         !canManage ||
-                        (Boolean(enabledSpec) && !enabled)
+                        (Boolean(enabledSpec) && !enabled && !spec.alwaysEditable)
                       }
                       onChange={ onChange }
                       onShowHistory={ onShowHistory }

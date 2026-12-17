@@ -36,7 +36,7 @@ export type ConfigFieldUnit =
 export type ConfigFieldSpec = {
   key: string;
   label: string;
-  type: "number" | "text" | "switch" | "select" | "json";
+  type: "number" | "text" | "switch" | "select" | "json" | "phones";
   unit?: ConfigFieldUnit;
   hint?: string;
   min?: number;
@@ -49,6 +49,7 @@ export type ConfigFieldSpec = {
   valueKey?: string;
   order?: number;
   readOnly?: boolean;
+  alwaysEditable?: boolean;
 };
 export type ConfigSectionSpec = {
   id: string;
@@ -1028,6 +1029,8 @@ const inferFieldType = (value: unknown): ConfigFieldSpec["type"] => {
   return "text";
 };
 
+const TESTER_FEATURE_KEY = "feature.multiple_riders";
+
 const defaultValueKey = (record: ConfigRecord) =>
   Object.keys(record.value ?? {})[0] ?? "value";
 
@@ -1111,9 +1114,22 @@ export const fieldSpecsFor = (record: ConfigRecord): ConfigFieldSpec[] => {
     },
   );
 
+  const testerSpec: ConfigFieldSpec = {
+    key: record.key,
+    label: "Tester phones",
+    type: "phones",
+    valueKey: "tester_phones",
+    alwaysEditable: true,
+    placeholder: "0712345678\n0755123456",
+    hint: "While this is switched off, these phone numbers can still use it. One per line or separated by commas.",
+  };
+  const withTesters =
+    record.key === TESTER_FEATURE_KEY
+      ? [...specs.filter((spec) => spec.valueKey !== "tester_phones"), testerSpec]
+      : specs;
   const ordered = [
-    ...specs.filter((spec) => spec.valueKey === "enabled"),
-    ...specs.filter((spec) => spec.valueKey !== "enabled"),
+    ...withTesters.filter((spec) => spec.valueKey === "enabled"),
+    ...withTesters.filter((spec) => spec.valueKey !== "enabled"),
   ];
   const seen = new Set<string>();
   const unique = ordered.filter((spec) => {
@@ -1148,6 +1164,11 @@ export const specsByRecordKey = (specs: ConfigFieldSpec[]) => {
  */
 export function readFieldValue(value: ConfigValue, spec: ConfigFieldSpec) {
   if (value === null || value === undefined) return undefined;
+  if (spec.type === "phones") {
+    return typeof value === "object" && !Array.isArray(value)
+      ? value[spec.valueKey ?? "tester_phones"]
+      : undefined;
+  }
   if (typeof value !== "object") return value;
 
   const candidates = [spec.valueKey, "value", ...Object.keys(value)].filter(
@@ -1194,6 +1215,23 @@ export function writeFieldValue(
   return base;
 }
 
+const draftFromRaw = (spec: ConfigFieldSpec, raw: unknown): string | boolean => {
+  if (spec.type === "switch") return Boolean(raw);
+  if (spec.type === "phones") {
+    return Array.isArray(raw) ? raw.map(String).join("\n") : "";
+  }
+  return raw === undefined || raw === null ? "" : String(raw);
+};
+
+const PHONE_SPLIT = /[\s,;]+/;
+const PHONE_SHAPE = /^\+?\d{9,15}$/;
+
+const parsePhones = (text: string) =>
+  text
+    .split(PHONE_SPLIT)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 /** Converts a record's value to its draft form: boolean for switches, string otherwise. */
 export function toDraftValue(record: ConfigRecord): string | boolean {
   const spec = fieldSpecFor(record);
@@ -1209,12 +1247,7 @@ export function buildConfigDraft(records: ConfigRecord[]): ConfigDraft {
   return records.reduce<ConfigDraft>((draft, record) => {
     for (const spec of fieldSpecsFor(record)) {
       const raw = readFieldValue(record.value, spec);
-      draft[spec.key] =
-        spec.type === "switch"
-          ? Boolean(raw)
-          : raw === undefined || raw === null
-            ? ""
-            : String(raw);
+      draft[spec.key] = draftFromRaw(spec, raw);
     }
     return draft;
   }, {});
@@ -1239,13 +1272,15 @@ export function draftToUpdates(
         const raw = draft[spec.key];
         if (raw === undefined) return value;
         const original = readFieldValue(record.value, spec);
-        const originalDraft =
-          spec.type === "switch"
-            ? Boolean(original)
-            : original === undefined || original === null
-              ? ""
-              : String(original);
+        const originalDraft = draftFromRaw(spec, original);
         if (raw === originalDraft) return value;
+
+        if (spec.type === "phones") {
+          return {
+            ...(value as Record<string, unknown>),
+            [spec.valueKey ?? "tester_phones"]: parsePhones(String(raw)),
+          } as ConfigValue;
+        }
 
         let parsed: unknown = String(raw).trim();
         if (spec.type === "switch") parsed = Boolean(raw);
@@ -1308,9 +1343,23 @@ export function validateConfigDraft(
         : Boolean(draft[enabledSpec.key]);
 
     for (const spec of specs) {
-      if (enabledSpec && spec.key !== enabledSpec.key && !enabled) continue;
+      if (
+        enabledSpec &&
+        spec.key !== enabledSpec.key &&
+        !enabled &&
+        !spec.alwaysEditable
+      )
+        continue;
       const raw = draft[spec.key];
       const text = raw === undefined || raw === null ? "" : String(raw).trim();
+
+      if (spec.type === "phones") {
+        const bad = parsePhones(text).find(
+          (phone) => !PHONE_SHAPE.test(phone.replace(/[()-]/g, "")),
+        );
+        if (bad) errors[spec.key] = `"${bad}" is not a valid phone number`;
+        continue;
+      }
 
       if (spec.pattern && !spec.pattern.test(text)) {
         errors[spec.key] = spec.patternMessage ?? `${spec.label} is invalid`;
