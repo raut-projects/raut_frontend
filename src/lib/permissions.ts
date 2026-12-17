@@ -32,6 +32,8 @@ export const PERMISSIONS = {
   MARKETING_READ: "marketing.read",
   MARKETING_REFERRALS_MANAGE: "marketing.referrals.manage",
   MARKETING_REFERRALS_READ: "marketing.referrals.read",
+  MESSAGING_MANAGE: "messaging.manage",
+  MESSAGING_READ: "messaging.read",
   AUDIT_READ: "audit.read",
   PLATFORM_ADMINS_MANAGE: "platform.admins.manage",
   PLATFORM_ADMINS_READ: "platform.admins.read",

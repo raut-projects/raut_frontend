@@ -232,6 +232,35 @@ export const API_ROUTES = {
   bando: "/bando/admin/plans",
   bandoPlan: (planId: string) =>
     `/bando/admin/plans/${encodeURIComponent(planId)}`,
+
+  // messaging
+  messagingCatalog: "/messaging/catalog",
+  messagingOverview: "/messaging/overview",
+  messagingTemplates: "/messaging/templates",
+  messagingTemplate: (key: string) =>
+    `/messaging/templates/${encodeURIComponent(key)}`,
+  messagingTemplatePreview: (key: string) =>
+    `/messaging/templates/${encodeURIComponent(key)}/preview`,
+  messagingTemplateTest: (key: string) =>
+    `/messaging/templates/${encodeURIComponent(key)}/test`,
+  messagingAutomations: "/messaging/automations",
+  messagingAutomation: (id: string) =>
+    `/messaging/automations/${encodeURIComponent(id)}`,
+  messagingAutomationAudience: (id: string) =>
+    `/messaging/automations/${encodeURIComponent(id)}/audience`,
+  messagingCampaigns: "/messaging/campaigns",
+  messagingCampaign: (id: string) =>
+    `/messaging/campaigns/${encodeURIComponent(id)}`,
+  messagingCampaignCancel: (id: string) =>
+    `/messaging/campaigns/${encodeURIComponent(id)}/cancel`,
+  messagingAudienceCount: "/messaging/campaigns/audience-count",
+  messagingSends: "/messaging/sends",
+  messagingSettings: "/messaging/settings",
+  notificationsSend: "/notifications/send",
+  emailTemplates: "/email-templates",
+  emailTemplate: (key: string) => `/email-templates/${encodeURIComponent(key)}`,
+  emailTemplatePreview: (key: string) =>
+    `/email-templates/${encodeURIComponent(key)}/preview`,
 };
 
 /**
