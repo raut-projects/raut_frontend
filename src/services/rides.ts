@@ -29,6 +29,7 @@ export async function listRides({
   hasDispute = "",
   from = "",
   to = "",
+  vehicleType = "all",
   page = 1,
   limit = 10,
 } = {}, { signal }: { signal?: AbortSignal } = {}) {
@@ -42,6 +43,7 @@ export async function listRides({
   if (status && status !== "all") params.status = String(status).toLowerCase();
   if (driverId) params.driver_id = driverId;
   if (hasDispute) params.has_dispute = "true";
+  if (vehicleType && vehicleType !== "all") params.vehicle_type = vehicleType;
   if (from) params.start_date = from;
   if (to) params.end_date = to;
 

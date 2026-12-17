@@ -237,6 +237,7 @@ export async function listPayouts({
   driverId = "",
   from = "",
   to = "",
+  vehicleType = "all",
   page = 1,
   limit = 8,
 } = {}, { signal }: { signal?: AbortSignal } = {}) {
@@ -252,6 +253,9 @@ export async function listPayouts({
   if (driverId) params.driver_id = driverId;
   if (from) params.start_date = from;
   if (to) params.end_date = to;
+  const vehicleParam =
+    vehicleType && vehicleType !== "all" ? { vehicle_type: vehicleType } : {};
+  Object.assign(params, vehicleParam);
 
   const [data, overview] = await Promise.all([
     apiGet(API_ROUTES.payouts, { params, signal }),
@@ -261,6 +265,7 @@ export async function listPayouts({
         page_size: PAYOUT_OVERVIEW_SIZE,
         sort_by: "created_at",
         sort_order: "desc",
+        ...vehicleParam,
       },
       signal,
     }),

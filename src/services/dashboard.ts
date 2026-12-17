@@ -239,8 +239,10 @@ const toSeries = <T>(rows: any[], mapper: (row: any) => T): AnalyticsSeries<T> =
 export async function getDashboard(
   range: AnalyticsRange,
   compare = false,
-  { signal }: { signal?: AbortSignal } = {},
+  { signal, vehicleType = 'all' }: { signal?: AbortSignal; vehicleType?: string } = {},
 ) {
+  const vehicleParams: Record<string, string> =
+    vehicleType && vehicleType !== 'all' ? { vehicle_type: vehicleType } : {}
   const comparisonWindow = getComparisonWindow(range)
   const comparisonActive = compare && comparisonWindow.enabled
   const fetchDays = comparisonActive ? comparisonWindow.fetchDays : range.daysBack
@@ -255,16 +257,16 @@ export async function getDashboard(
     }),
     apiGet(API_ROUTES.analyticsOverview, { params: { period: range.granularity }, signal }),
     apiGet(API_ROUTES.analyticsRides, {
-      params: { period: range.granularity, days_back: fetchDays },
+      params: { period: range.granularity, days_back: fetchDays, ...vehicleParams },
       signal,
     }),
     apiGet(API_ROUTES.analyticsRevenue, {
-      params: { period: range.granularity, days_back: fetchDays },
+      params: { period: range.granularity, days_back: fetchDays, ...vehicleParams },
       signal,
     }),
     apiGet(API_ROUTES.analyticsDrivers, { params: { period: range.granularity }, signal }),
-    apiGet(API_ROUTES.analyticsPeakHours, { params: { days_back: range.daysBack }, signal }),
-    apiGet(API_ROUTES.rides, { params: { page: 1, page_size: 5, sort_by: 'created_at', sort_order: 'desc' }, signal }),
+    apiGet(API_ROUTES.analyticsPeakHours, { params: { days_back: range.daysBack, ...vehicleParams }, signal }),
+    apiGet(API_ROUTES.rides, { params: { page: 1, page_size: 5, sort_by: 'created_at', sort_order: 'desc', ...vehicleParams }, signal }),
   ])
 
   // Each result is read independently: a rejected request becomes null and the

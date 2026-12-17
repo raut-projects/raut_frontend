@@ -35,10 +35,12 @@ const asRecord = (value: unknown): Record<string, any> | null =>
     ? (value as Record<string, any>)
     : null;
 
-export function useDashboardStats() {
+export function useDashboardStats(vehicleType?: string) {
   return useQuery({
-    queryKey: queryKeys.dashboard.stats,
-    queryFn: ({ signal }) => getDashboardStats({ signal }),
+    queryKey: vehicleType
+      ? queryKeys.dashboard.statsFor(vehicleType)
+      : queryKeys.dashboard.stats,
+    queryFn: ({ signal }) => getDashboardStats({ signal, vehicleType }),
     ...polledQueryOptions,
     refetchInterval: 10_000,
   });

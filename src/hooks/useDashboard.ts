@@ -21,10 +21,15 @@ import type { AnalyticsRange } from "../types/index";
  * @param compare - Whether to include the previous-period comparison series.
  * @returns A React Query result containing the dashboard payload.
  */
-export function useDashboard(range: AnalyticsRange, compare = false) {
+export function useDashboard(
+  range: AnalyticsRange,
+  compare = false,
+  vehicleType = "all",
+) {
   return useQuery({
-    queryKey: queryKeys.dashboard.byRange(range, compare),
-    queryFn: ({ signal }) => getDashboard(range, compare, { signal }),
+    queryKey: queryKeys.dashboard.byRange(range, compare, vehicleType),
+    queryFn: ({ signal }) =>
+      getDashboard(range, compare, { signal, vehicleType }),
     ...polledQueryOptions,
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,

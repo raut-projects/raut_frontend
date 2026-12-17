@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from "@/lib/vehicleTypes";
 import {
   QueryError,
   RefreshIndicator,
@@ -29,6 +30,7 @@ function clampDays(value: number) {
 
 function LatraSubmissionsPage() {
   const [submissionType, setSubmissionType] = useState("all");
+  const [vehicleType, setVehicleType] = useState("all");
   const [daysInput, setDaysInput] = useState("30");
   const days = clampDays(Number(daysInput));
 
@@ -42,12 +44,13 @@ function LatraSubmissionsPage() {
     refetch,
   } = useLatraSubmissions({
     submissionType: submissionType === "all" ? "" : submissionType,
+    vehicleType,
   });
 
   const {
     data: stats,
     isPending: statsPending,
-  } = useLatraSubmissionStats(days);
+  } = useLatraSubmissionStats(days, vehicleType);
 
   const submissions = submissionData?.submissions ?? [];
   const total = submissionData?.total ?? 0;
@@ -76,6 +79,20 @@ function LatraSubmissionsPage() {
             <option value="driver">Driver</option>
             <option value="vehicle">Vehicle</option>
             <option value="trip">Trip</option>
+          </select>
+
+          <select
+            value={ vehicleType }
+            onChange={ (event) => setVehicleType(event.target.value) }
+            aria-label="Filter submissions by vehicle type"
+            className={ controlClass }
+          >
+            <option value="all">All vehicles</option>
+            { VEHICLE_TYPES.map((type) => (
+              <option key={ type } value={ type }>
+                { VEHICLE_TYPE_LABELS[type] }
+              </option>
+            )) }
           </select>
 
           <label className="flex items-center gap-2 text-sm text-slate-600">

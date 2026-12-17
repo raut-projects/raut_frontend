@@ -14,6 +14,7 @@ export interface DashboardStats {
   onlineDrivers: number
   onlineDriversDelta: DashboardMetricDelta
   urgentIssues: number
+  onlineByVehicle?: Record<string, number>
   updatedAt: string
 }
 

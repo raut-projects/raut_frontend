@@ -68,6 +68,10 @@ export function useLiveRides() {
     "issuesOnly",
   );
   const [viewMode, setViewMode] = usePageViewField("live-rides", "viewMode");
+  const [vehicleType, setVehicleType] = usePageViewField(
+    "live-rides",
+    "vehicleType",
+  );
 
   // Initial REST snapshot; mock mode also seeds the simulator from it.
   useEffect(() => {
@@ -147,6 +151,12 @@ export function useLiveRides() {
       .filter((ride) => {
         if (status !== "all" && ride.status !== status) return false;
         if (type !== "all" && ride.type !== type) return false;
+        if (
+          vehicleType !== "all" &&
+          String(ride.vehicleType ?? "").toLowerCase() !== vehicleType
+        ) {
+          return false;
+        }
         if (issuesOnly && !ride.hasIssue) return false;
         if (rid && !ride.displayId.toLowerCase().includes(rid)) return false;
         const driverText =
@@ -164,7 +174,16 @@ export function useLiveRides() {
           new Date(b.statusChangedAt).getTime() -
           new Date(a.statusChangedAt).getTime(),
       );
-  }, [allRides, status, type, driverQuery, customerQuery, rideId, issuesOnly]);
+  }, [
+    allRides,
+    status,
+    type,
+    vehicleType,
+    driverQuery,
+    customerQuery,
+    rideId,
+    issuesOnly,
+  ]);
 
   const { containerRef, visible, offsetY, totalHeight, itemHeight, onScroll } =
     useWindowedList({ items: filtered });
@@ -183,6 +202,8 @@ export function useLiveRides() {
     rideId,
     issuesOnly,
     viewMode,
+    vehicleType,
+    setVehicleType,
     setStatus,
     setType,
     setDriverQuery,

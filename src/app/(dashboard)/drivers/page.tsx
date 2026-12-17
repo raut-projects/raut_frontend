@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAllDrivers } from "@/hooks/useDrivers";
+import VehicleTypeFilter from "@/components/VehicleTypeFilter";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePendingPayouts } from "@/hooks/usePayouts";
 import {
@@ -112,6 +113,10 @@ function Drivers() {
     "drivers",
     "payoutPending",
   );
+  const [vehicleType, setVehicleType] = usePageViewField(
+    "drivers",
+    "vehicleType",
+  );
   const [page, setPage] = usePageViewField("drivers", "page");
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -179,6 +184,12 @@ function Drivers() {
       .toLocaleLowerCase();
     if (searchTerm && !searchable.includes(searchTerm)) return false;
     if (!matchesStatusTab(driver, statusTab)) return false;
+    if (
+      vehicleType !== "all" &&
+      String(driver.vehicleType ?? "").toLowerCase() !== vehicleType
+    ) {
+      return false;
+    }
     if (rating === "4+" && driver.rating < 4) return false;
     if (rating === "3+" && driver.rating < 3) return false;
     if (rating === "unrated" && driver.ratingCount > 0) return false;
@@ -525,6 +536,10 @@ function Drivers() {
             <option value="unrated">Unrated</option>
           </select>
         </label>
+        <VehicleTypeFilter
+          value={vehicleType}
+          onChange={(value) => updateFilter(setVehicleType, value)}
+        />
         <fieldset className="flex flex-wrap items-end gap-2">
           <legend className="mb-1 w-full text-xs font-semibold text-slate-600">
             Joined date
@@ -587,6 +602,7 @@ function Drivers() {
             </p>
           )}
         {(rating !== "all" ||
+          vehicleType !== "all" ||
           joinedFrom ||
           joinedTo ||
           hasIssues !== "all" ||
@@ -596,6 +612,7 @@ function Drivers() {
             variant="ghost"
             onClick={() => {
               setRating("all");
+              setVehicleType("all");
               setJoinedFrom("");
               setJoinedTo("");
               setHasIssues("all");

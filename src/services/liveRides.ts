@@ -39,6 +39,7 @@ export async function listLiveRides(params?: {
   customerQuery?: string;
   rideId?: string;
   issuesOnly?: boolean;
+  vehicleType?: string;
 }, { signal }: { signal?: AbortSignal } = {}): Promise<LiveRide[]> {
   if (LIVE_RIDES_USE_MOCK_DATA) {
     return getMockLiveRides(40);
@@ -51,6 +52,10 @@ export async function listLiveRides(params?: {
       customer: params?.customerQuery,
       ride_id: params?.rideId,
       issues_only: params?.issuesOnly ? "true" : undefined,
+      vehicle_type:
+        params?.vehicleType && params.vehicleType !== "all"
+          ? params.vehicleType
+          : undefined,
     },
     signal,
   });
@@ -213,6 +218,7 @@ function mapLiveRide(row: LiveRideRawInput): LiveRide {
   const driverName = String(row.driver_name ?? "Driver");
   const customerName = String(row.customer_name ?? "Customer");
   const vehicle = String(row.vehicle ?? "Vehicle");
+  const vehicleType = row.vehicle_type ? String(row.vehicle_type).toLowerCase() : null;
   const plate = String(row.plate_number ?? row.plate ?? "");
   const pickupLat = Number(row.pickup_lat ?? 0);
   const pickupLng = Number(row.pickup_lng ?? 0);
@@ -242,6 +248,7 @@ function mapLiveRide(row: LiveRideRawInput): LiveRide {
       ? row.type
       : "private") as RideType,
     seats: 1,
+    vehicleType,
     status,
     statusChangedAt: row.requested_at ?? new Date().toISOString(),
     requestedAt: row.requested_at ?? new Date().toISOString(),

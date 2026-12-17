@@ -1,5 +1,6 @@
 "use client";
 
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from "@/lib/vehicleTypes";
 import { useState, useMemo } from "react";
 import { Search, Filter, User, Users, Map as MapIcon, List, Columns2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -19,6 +20,8 @@ type LiveRidesFiltersProps = {
   rides: LiveRide[];
   onStatusChange: (v: string) => void;
   onTypeChange: (v: string) => void;
+  vehicleType: string;
+  onVehicleTypeChange: (v: string) => void;
   onDriverChange: (v: string) => void;
   onCustomerChange: (v: string) => void;
   onRideIdChange: (v: string) => void;
@@ -49,6 +52,8 @@ export function LiveRidesFilters({
   rides,
   onStatusChange,
   onTypeChange,
+  vehicleType,
+  onVehicleTypeChange,
   onDriverChange,
   onCustomerChange,
   onRideIdChange,
@@ -125,6 +130,19 @@ export function LiveRidesFilters({
           { typeOptions.map((o) => (
             <option key={ o.value } value={ o.value }>
               { o.label }
+            </option>
+          )) }
+        </select>
+        <select
+          value={ vehicleType }
+          onChange={ (e) => onVehicleTypeChange(e.target.value) }
+          aria-label="Filter by vehicle type"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-500"
+        >
+          <option value="all">All vehicles</option>
+          { VEHICLE_TYPES.map((v) => (
+            <option key={ v } value={ v }>
+              { VEHICLE_TYPE_LABELS[v] }
             </option>
           )) }
         </select>

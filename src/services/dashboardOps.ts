@@ -207,11 +207,23 @@ const mapHealthService = (row: any): DashboardHealthService | null => {
   };
 };
 
+const mapOnlineByVehicle = (value: unknown): Record<string, number> => {
+  const record = asObject(value);
+  if (!record) return {};
+  return Object.fromEntries(
+    Object.entries(record).map(([key, count]) => [key, toNumber(count, 0)]),
+  );
+};
+
 export async function getDashboardStats({
   signal,
-}: { signal?: AbortSignal } = {}): Promise<DashboardStats> {
+  vehicleType,
+}: { signal?: AbortSignal; vehicleType?: string } = {}): Promise<DashboardStats> {
   if (DASHBOARD_USE_MOCK_DATA) return getMockDashboardStats();
-  const payload = await apiGet(API_ROUTES.dashboardStats, { signal });
+  const payload = await apiGet(API_ROUTES.dashboardStats, {
+    signal,
+    params: vehicleType ? { vehicle_type: vehicleType } : undefined,
+  });
   const data = asObject(pick(asObject(payload), ["stats", "summary"])) ??
     asObject(payload);
   const fallback = getMockDashboardStats();
@@ -239,6 +251,9 @@ export async function getDashboardStats({
     onlineDriversDelta: mapDelta(
       pick(data, ["online_drivers_delta", "onlineDriversDelta"]),
       fallback.onlineDriversDelta.label,
+    ),
+    onlineByVehicle: mapOnlineByVehicle(
+      pick(data, ["online_by_vehicle", "onlineByVehicle"]),
     ),
     urgentIssues: toNumber(
       pick(data, ["urgent_issues", "urgentIssues"]),

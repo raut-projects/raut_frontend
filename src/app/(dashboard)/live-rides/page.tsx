@@ -56,6 +56,8 @@ export default function LiveRidesPage() {
     rideId,
     issuesOnly,
     viewMode,
+    vehicleType,
+    setVehicleType,
     setStatus,
     setType,
     setDriverQuery,
@@ -328,6 +330,8 @@ export default function LiveRidesPage() {
         <LiveRidesFilters
           status={ status }
           type={ type }
+          vehicleType={ vehicleType }
+          onVehicleTypeChange={ setVehicleType }
           driverQuery={ driverQuery }
           customerQuery={ customerQuery }
           rideId={ rideId }

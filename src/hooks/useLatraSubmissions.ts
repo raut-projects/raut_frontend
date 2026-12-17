@@ -8,6 +8,7 @@ import {
 
 export function useLatraSubmissions(params: {
   submissionType?: string;
+  vehicleType?: string;
 }) {
   return useQuery({
     queryKey: queryKeys.latra.submissions(params),
@@ -18,10 +19,11 @@ export function useLatraSubmissions(params: {
   });
 }
 
-export function useLatraSubmissionStats(days: number) {
+export function useLatraSubmissionStats(days: number, vehicleType?: string) {
   return useQuery({
-    queryKey: queryKeys.latra.submissionStats(days),
-    queryFn: ({ signal }) => getLatraSubmissionStats({ days, signal }),
+    queryKey: queryKeys.latra.submissionStats(days, vehicleType),
+    queryFn: ({ signal }) =>
+      getLatraSubmissionStats({ days, vehicleType, signal }),
     ...polledQueryOptions,
     refetchInterval: 60_000,
   });

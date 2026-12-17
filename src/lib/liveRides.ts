@@ -80,6 +80,7 @@ export interface LiveRide {
   displayId: string;
   type: RideType;
   seats: number;
+  vehicleType?: string | null;
   status: LiveRideStatus;
   statusChangedAt: string;
   requestedAt: string;
@@ -117,6 +118,7 @@ export interface LiveRideRawInput {
   fare_amount?: number | null;
   requested_at?: string | null;
   vehicle?: string | null;
+  vehicle_type?: string | null;
   plate_number?: string | null;
   plate?: string | null;
 }
