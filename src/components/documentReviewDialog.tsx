@@ -93,6 +93,10 @@ export default function DocumentReviewDialog({
   const [downloading, setDownloading] = useState(false);
   const touchStartDistance = useRef(null);
   const touchStartZoom = useRef(1);
+  const [panState, setPan] = useState({ x: 0, y: 0 });
+  const pan = zoom <= 1 ? { x: 0, y: 0 } : panState;
+  const [dragging, setDragging] = useState(false);
+  const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -235,7 +239,33 @@ export default function DocumentReviewDialog({
     if (event.touches.length < 2) touchStartDistance.current = null;
   };
 
-  const imageTransform = `scale(${zoom}) rotate(${rotation}deg)`;
+  const imageTransform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom}) rotate(${rotation}deg)`;
+
+  const handlePointerDown = (event) => {
+    if (zoom <= 1 || event.button !== 0) return;
+    dragStart.current = {
+      x: event.clientX,
+      y: event.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+
+  const handlePointerMove = (event) => {
+    const start = dragStart.current;
+    if (!start) return;
+    setPan({
+      x: start.panX + (event.clientX - start.x) / zoom,
+      y: start.panY + (event.clientY - start.y) / zoom,
+    });
+  };
+
+  const handlePointerUp = () => {
+    dragStart.current = null;
+    setDragging(false);
+  };
 
   return (
     <div
@@ -288,7 +318,13 @@ export default function DocumentReviewDialog({
             className="flex min-h-88 flex-col border-b border-slate-200 bg-slate-50 p-4 sm:p-5 lg:min-h-0 lg:border-b-0 lg:border-r"
           >
             <div
-              className="flex min-h-64 flex-1 items-center justify-center overflow-auto rounded-lg border border-slate-200 bg-slate-100 p-4 sm:min-h-88"
+              className={`flex min-h-64 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 p-4 sm:min-h-88 ${
+                isImage ? "touch-none overflow-hidden" : "overflow-auto"
+              } ${isImage && zoom > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""}`}
+              onPointerDown={isImage ? handlePointerDown : undefined}
+              onPointerMove={isImage ? handlePointerMove : undefined}
+              onPointerUp={isImage ? handlePointerUp : undefined}
+              onPointerCancel={isImage ? handlePointerUp : undefined}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -298,8 +334,8 @@ export default function DocumentReviewDialog({
                   src={document.fileUrl}
                   alt={`${document.typeLabel} document`}
                   draggable={false}
-                  className="max-h-full max-w-full select-none object-contain transition-transform duration-200"
-                  style={{ transform: imageTransform }}
+                  className="max-h-full max-w-full select-none object-contain"
+                  style={{ transform: imageTransform, transition: dragging ? "none" : "transform 200ms" }}
                 />
               ) : document.fileUrl && isPdf ? (
                 <iframe
@@ -344,7 +380,7 @@ export default function DocumentReviewDialog({
                   type="button"
                   size="sm"
                   variant={zoom === factor ? "secondary" : "outline"}
-                  onClick={() => setZoom(factor)}
+                  onClick={() => { setZoom(factor); setPan({ x: 0, y: 0 }); }}
                   disabled={!isImage && !isPdf}
                   aria-pressed={zoom === factor}
                 >
@@ -356,7 +392,7 @@ export default function DocumentReviewDialog({
                 type="button"
                 size="sm"
                 variant={zoom === 1 ? "secondary" : "outline"}
-                onClick={() => setZoom(1)}
+                onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
                 disabled={!isImage && !isPdf}
                 aria-pressed={zoom === 1}
               >
@@ -398,7 +434,7 @@ export default function DocumentReviewDialog({
             </div>
             {(isImage || isPdf) && (
               <p className="mt-2 text-xs text-slate-500">
-                Scroll to pan when zoomed; pinch to zoom on touch screens.
+                Drag the image to move around when zoomed; pinch to zoom on touch screens.
               </p>
             )}
           </section>
