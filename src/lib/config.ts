@@ -76,6 +76,7 @@ export const API_ROUTES = {
   staffInvitations: "/staff/invitations",
   staffInvitationVerify: "/staff/invitations/verify",
   staffInvitationAccept: "/staff/invitations/accept",
+  staffInvitationPhoneCode: "/staff/invitations/phone-code",
   staffInvitationCancel: (invitationId: string) =>
     `/staff/invitations/${encodeURIComponent(invitationId)}/cancel`,
   staffInvitationResend: (invitationId: string) =>
@@ -105,6 +106,7 @@ export const API_ROUTES = {
     `/latra/submit/driver/${encodeURIComponent(driverId)}`,
   latraSubmitTrip: (rideId: string) =>
     `/latra/submit/trip/${encodeURIComponent(rideId)}`,
+  auditLogs: "/audit-logs",
   latraSubmissions: "/latra/submissions",
   latraSubmissionStats: "/latra/submissions/stats",
   latraLevyOutstanding: "/latra/levy/outstanding",

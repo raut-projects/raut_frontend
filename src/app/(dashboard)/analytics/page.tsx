@@ -6,6 +6,7 @@ import {
   RefreshIndicator,
   TableSkeleton,
 } from "@/components/queryStates";
+import VehicleTypeFilter from "@/components/VehicleTypeFilter";
 import { AnalyticsToolbar } from "@/components/analytics/AnalyticsToolbar";
 import { DriverStatusChart } from "@/components/analytics/DriverStatusChart";
 import { OverviewMetrics } from "@/components/analytics/OverviewMetrics";
@@ -118,6 +119,7 @@ const statIcons = {
 function Analytics() {
   const [range, setRange] = useState<AnalyticsRange>(() => getDefaultRange());
   const [compare, setCompare] = useState(false);
+  const [vehicleType, setVehicleType] = useState("all");
   const {
     data,
     isPending,
@@ -126,7 +128,7 @@ function Analytics() {
     isFetching,
     dataUpdatedAt,
     refetch,
-  } = useDashboard(range, compare);
+  } = useDashboard(range, compare, vehicleType);
   const session = useSession();
   const firstName = session?.name?.split(" ")[0] ?? "there";
 
@@ -203,6 +205,7 @@ function Analytics() {
           </p>
         </div>
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
+          <VehicleTypeFilter value={ vehicleType } onChange={ setVehicleType } />
           <AnalyticsToolbar
             range={ range }
             compare={ compare }

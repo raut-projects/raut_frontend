@@ -36,7 +36,7 @@ export type ConfigFieldUnit =
 export type ConfigFieldSpec = {
   key: string;
   label: string;
-  type: "number" | "text" | "switch" | "select" | "json";
+  type: "number" | "text" | "switch" | "select" | "json" | "phones";
   unit?: ConfigFieldUnit;
   hint?: string;
   min?: number;
@@ -49,6 +49,7 @@ export type ConfigFieldSpec = {
   valueKey?: string;
   order?: number;
   readOnly?: boolean;
+  alwaysEditable?: boolean;
 };
 export type ConfigSectionSpec = {
   id: string;
@@ -410,7 +411,9 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   money("ride.no_show_cancellation_fee_tzs", "No-show cancellation fee"),
   money("ride.waiting_charge_per_minute_tzs", "Waiting charge per minute"),
   toggle("ride.cancellation_fee", "Cancellation fee"),
-  money("ride.cancellation_fee", "Cancellation fee amount"),
+  money("ride.cancellation_fee", "Cancellation fee amount", undefined, {
+    valueKey: "tzs",
+  }),
   field({
     key: "ride.cancellation_fee",
     label: "Driver-late free-cancel window",
@@ -421,7 +424,9 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
     step: 1,
   }),
   toggle("ride.no_show_fee", "No-show fee"),
-  money("ride.no_show_fee", "No-show fee amount"),
+  money("ride.no_show_fee", "No-show fee amount", undefined, {
+    valueKey: "tzs",
+  }),
   toggle("ride.pickup_wait", "Pickup wait charges"),
   field({
     key: "ride.pickup_wait",
@@ -434,14 +439,14 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "ride.pickup_wait",
-    label: "Charge step",
+    label: "Wait charge interval",
     type: "number",
     unit: "minutes",
     valueKey: "step_minutes",
     min: 0,
     step: 1,
   }),
-  money("ride.pickup_wait", "Charge per step", undefined, {
+  money("ride.pickup_wait", "Wait charge per interval", undefined, {
     valueKey: "step_tzs",
   }),
   money("ride.pickup_wait", "Maximum wait charge", undefined, {
@@ -477,14 +482,14 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "ride.trip_stops",
-    label: "Charge step",
+    label: "Stop charge interval",
     type: "number",
     unit: "minutes",
     valueKey: "step_minutes",
     min: 0,
     step: 1,
   }),
-  money("ride.trip_stops", "Charge per step", undefined, {
+  money("ride.trip_stops", "Stop charge per interval", undefined, {
     valueKey: "step_tzs",
   }),
   money("ride.trip_stops", "Maximum stop charge", undefined, {
@@ -523,7 +528,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   // App updates.
   field({
     key: "app_update.driver.android",
-    label: "Minimum supported build",
+    label: "Driver app - Minimum supported build",
     type: "number",
     unit: "count",
     valueKey: "min_build",
@@ -532,7 +537,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.driver.android",
-    label: "Latest build",
+    label: "Driver app - Latest build",
     type: "number",
     unit: "count",
     valueKey: "latest_build",
@@ -541,19 +546,19 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.driver.android",
-    label: "Update message",
+    label: "Driver app - Update message",
     type: "text",
     valueKey: "message",
   }),
   field({
     key: "app_update.driver.android",
-    label: "Force update message",
+    label: "Driver app - Force update message",
     type: "text",
     valueKey: "force_message",
   }),
   field({
     key: "app_update.rider.android",
-    label: "Minimum supported build",
+    label: "Rider app - Minimum supported build",
     type: "number",
     unit: "count",
     valueKey: "min_build",
@@ -562,7 +567,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.rider.android",
-    label: "Latest build",
+    label: "Rider app - Latest build",
     type: "number",
     unit: "count",
     valueKey: "latest_build",
@@ -571,13 +576,13 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.rider.android",
-    label: "Update message",
+    label: "Rider app - Update message",
     type: "text",
     valueKey: "message",
   }),
   field({
     key: "app_update.rider.android",
-    label: "Force update message",
+    label: "Rider app - Force update message",
     type: "text",
     valueKey: "force_message",
   }),
@@ -654,7 +659,7 @@ export const CONFIG_FIELDS: Record<string, ConfigFieldSpec> =
 
 const CONFIG_FIELD_SPECS: Record<string, ConfigFieldSpec[]> = (() => {
   const grouped: Record<string, ConfigFieldSpec[]> = {};
-  for (const spec of Object.values(CONFIG_FIELDS)) {
+  for (const spec of CONFIG_FIELD_LIST) {
     (grouped[spec.key] ??= []).push(spec);
   }
   return grouped;
@@ -1024,6 +1029,8 @@ const inferFieldType = (value: unknown): ConfigFieldSpec["type"] => {
   return "text";
 };
 
+const TESTER_FEATURE_KEY = "feature.multiple_riders";
+
 const defaultValueKey = (record: ConfigRecord) =>
   Object.keys(record.value ?? {})[0] ?? "value";
 
@@ -1107,9 +1114,22 @@ export const fieldSpecsFor = (record: ConfigRecord): ConfigFieldSpec[] => {
     },
   );
 
+  const testerSpec: ConfigFieldSpec = {
+    key: record.key,
+    label: "Tester phones",
+    type: "phones",
+    valueKey: "tester_phones",
+    alwaysEditable: true,
+    placeholder: "0712345678\n0755123456",
+    hint: "While this is switched off, these phone numbers can still use it. One per line or separated by commas.",
+  };
+  const withTesters =
+    record.key === TESTER_FEATURE_KEY
+      ? [...specs.filter((spec) => spec.valueKey !== "tester_phones"), testerSpec]
+      : specs;
   const ordered = [
-    ...specs.filter((spec) => spec.valueKey === "enabled"),
-    ...specs.filter((spec) => spec.valueKey !== "enabled"),
+    ...withTesters.filter((spec) => spec.valueKey === "enabled"),
+    ...withTesters.filter((spec) => spec.valueKey !== "enabled"),
   ];
   const seen = new Set<string>();
   const unique = ordered.filter((spec) => {
@@ -1144,6 +1164,11 @@ export const specsByRecordKey = (specs: ConfigFieldSpec[]) => {
  */
 export function readFieldValue(value: ConfigValue, spec: ConfigFieldSpec) {
   if (value === null || value === undefined) return undefined;
+  if (spec.type === "phones") {
+    return typeof value === "object" && !Array.isArray(value)
+      ? value[spec.valueKey ?? "tester_phones"]
+      : undefined;
+  }
   if (typeof value !== "object") return value;
 
   const candidates = [spec.valueKey, "value", ...Object.keys(value)].filter(
@@ -1190,6 +1215,23 @@ export function writeFieldValue(
   return base;
 }
 
+const draftFromRaw = (spec: ConfigFieldSpec, raw: unknown): string | boolean => {
+  if (spec.type === "switch") return Boolean(raw);
+  if (spec.type === "phones") {
+    return Array.isArray(raw) ? raw.map(String).join("\n") : "";
+  }
+  return raw === undefined || raw === null ? "" : String(raw);
+};
+
+const PHONE_SPLIT = /[\s,;]+/;
+const PHONE_SHAPE = /^\+?\d{9,15}$/;
+
+const parsePhones = (text: string) =>
+  text
+    .split(PHONE_SPLIT)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 /** Converts a record's value to its draft form: boolean for switches, string otherwise. */
 export function toDraftValue(record: ConfigRecord): string | boolean {
   const spec = fieldSpecFor(record);
@@ -1205,12 +1247,7 @@ export function buildConfigDraft(records: ConfigRecord[]): ConfigDraft {
   return records.reduce<ConfigDraft>((draft, record) => {
     for (const spec of fieldSpecsFor(record)) {
       const raw = readFieldValue(record.value, spec);
-      draft[spec.key] =
-        spec.type === "switch"
-          ? Boolean(raw)
-          : raw === undefined || raw === null
-            ? ""
-            : String(raw);
+      draft[spec.key] = draftFromRaw(spec, raw);
     }
     return draft;
   }, {});
@@ -1235,13 +1272,15 @@ export function draftToUpdates(
         const raw = draft[spec.key];
         if (raw === undefined) return value;
         const original = readFieldValue(record.value, spec);
-        const originalDraft =
-          spec.type === "switch"
-            ? Boolean(original)
-            : original === undefined || original === null
-              ? ""
-              : String(original);
+        const originalDraft = draftFromRaw(spec, original);
         if (raw === originalDraft) return value;
+
+        if (spec.type === "phones") {
+          return {
+            ...(value as Record<string, unknown>),
+            [spec.valueKey ?? "tester_phones"]: parsePhones(String(raw)),
+          } as ConfigValue;
+        }
 
         let parsed: unknown = String(raw).trim();
         if (spec.type === "switch") parsed = Boolean(raw);
@@ -1304,9 +1343,23 @@ export function validateConfigDraft(
         : Boolean(draft[enabledSpec.key]);
 
     for (const spec of specs) {
-      if (enabledSpec && spec.key !== enabledSpec.key && !enabled) continue;
+      if (
+        enabledSpec &&
+        spec.key !== enabledSpec.key &&
+        !enabled &&
+        !spec.alwaysEditable
+      )
+        continue;
       const raw = draft[spec.key];
       const text = raw === undefined || raw === null ? "" : String(raw).trim();
+
+      if (spec.type === "phones") {
+        const bad = parsePhones(text).find(
+          (phone) => !PHONE_SHAPE.test(phone.replace(/[()-]/g, "")),
+        );
+        if (bad) errors[spec.key] = `"${bad}" is not a valid phone number`;
+        continue;
+      }
 
       if (spec.pattern && !spec.pattern.test(text)) {
         errors[spec.key] = spec.patternMessage ?? `${spec.label} is invalid`;

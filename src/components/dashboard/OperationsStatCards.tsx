@@ -11,8 +11,14 @@ import {
 } from "lucide-react";
 
 import { QueryError } from "@/components/queryStates";
+import VehicleTypeFilter from "@/components/VehicleTypeFilter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardStats } from "@/hooks/useDashboardOps";
+import {
+  VEHICLE_TYPES,
+  VEHICLE_TYPE_LABELS,
+  vehicleTypeParam,
+} from "@/lib/vehicleTypes";
 import type { DashboardStats } from "@/types/dashboardOps";
 import { UrgentIssuesDialog } from "./UrgentIssuesDialog";
 
@@ -112,7 +118,12 @@ function StatCard({ label, value, delta, icon: Icon, onClick }: StatCardProps) {
 
 export function OperationsStatCards() {
   const router = useRouter();
-  const { data, isPending, isFetching, isError, error, refetch } = useDashboardStats();
+  const [vehicleFilter, setVehicleFilter] = useState("all");
+  const vehicleType = vehicleTypeParam(vehicleFilter);
+  const { data, isPending, isFetching, isError, error, refetch } =
+    useDashboardStats(vehicleType);
+  const { data: allStats } = useDashboardStats();
+  const onlineByVehicle = allStats?.onlineByVehicle ?? {};
   const [urgentOpen, setUrgentOpen] = useState(false);
   const displayed = data as DashboardStats | undefined;
   const record = asRecord(displayed);
@@ -131,6 +142,12 @@ export function OperationsStatCards() {
       ) }
       <div className="flex items-center justify-between gap-3 pb-3">
         <h2 className="text-sm font-semibold text-slate-900">Operations at a glance</h2>
+        <VehicleTypeFilter
+          variant="pills"
+          value={ vehicleFilter }
+          onChange={ setVehicleFilter }
+          className="ml-auto"
+        />
         { isFetching && displayed && (
           <RefreshCw className="size-3.5 animate-spin text-slate-400" aria-label="Refreshing" />
         ) }
@@ -192,6 +209,21 @@ export function OperationsStatCards() {
           </>
         ) }
       </div>
+      { allStats?.onlineByVehicle ? (
+        <p className="mt-3 text-xs text-slate-500">
+          Online now:{ " " }
+          { VEHICLE_TYPES.map((type, index) => (
+            <span key={ type }>
+              { index > 0 ? " · " : "" }
+              <span className="font-semibold text-slate-700">
+                { onlineByVehicle[type] ?? 0 }
+              </span>{ " " }
+              { VEHICLE_TYPE_LABELS[type] }
+            </span>
+          )) }
+          { vehicleType ? " · Urgent issues are not filtered by vehicle type." : "" }
+        </p>
+      ) : null }
       <UrgentIssuesDialog open={ urgentOpen } onClose={ () => setUrgentOpen(false) } />
     </section>
   );

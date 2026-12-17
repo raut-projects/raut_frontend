@@ -7,7 +7,11 @@ import { useRouter } from "next/navigation";
 import TanzaniaPhoneInput from "@/components/TanzaniaPhoneInput";
 import { useToast } from "@/components/toastContext";
 import GateLoader from "@/components/GateLoader";
-import { useAcceptStaffInvitation, useVerifyStaffInvitation } from "@/hooks/useStaff";
+import {
+  useAcceptStaffInvitation,
+  useSendStaffInvitationPhoneCode,
+  useVerifyStaffInvitation,
+} from "@/hooks/useStaff";
 import {
   getStaffInvitationAcceptErrorMessage,
   getStaffInvitationVerifyErrorMessage,
@@ -155,6 +159,7 @@ export default function AcceptStaffInvitationPage() {
   const token = mounted ? readToken() : "";
   const verify = useVerifyStaffInvitation(token);
   const accept = useAcceptStaffInvitation();
+  const sendCode = useSendStaffInvitationPhoneCode();
 
   const [phone, setPhone] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -166,6 +171,9 @@ export default function AcceptStaffInvitationPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
 
   if (!mounted) {
     return <GateLoader />;
@@ -257,6 +265,7 @@ export default function AcceptStaffInvitationPage() {
     const payload: {
       token: string;
       phone?: string;
+      phone_otp?: string;
       current_password?: string;
       change_password: boolean;
       password?: string;
@@ -268,6 +277,14 @@ export default function AcceptStaffInvitationPage() {
 
     if (invitation.requiresPhoneSetup) {
       payload.phone = toTanzaniaE164Phone(phone);
+      if (needsCode) {
+        const trimmedCode = phoneCode.trim();
+        if (!/^\d{4,8}$/.test(trimmedCode)) {
+          setFormError("Enter the code we sent to your phone.");
+          return;
+        }
+        payload.phone_otp = trimmedCode;
+      }
     }
 
     if (invitation.requiresCurrentPassword) {
@@ -288,6 +305,32 @@ export default function AcceptStaffInvitationPage() {
       setDone(true);
       toast.success(result.message || "Invitation accepted. You can sign in now.");
       router.replace(safeRedirect(result.redirectUrl, "/login"));
+    } catch (error) {
+      const message = getStaffInvitationAcceptErrorMessage(error);
+      if (/Verify it with the code/i.test(message)) {
+        setNeedsCode(true);
+        setCodeSent(false);
+        setPhoneCode("");
+        setFormError("");
+        return;
+      }
+      setFormError(message);
+    }
+  };
+
+  const handleSendCode = async () => {
+    const phoneError = validateTanzaniaPhone(phone);
+    if (phoneError) {
+      setErrors((previous) => ({ ...previous, phone: phoneError }));
+      return;
+    }
+    setFormError("");
+    try {
+      await sendCode.mutateAsync({
+        token,
+        phone: toTanzaniaE164Phone(phone),
+      });
+      setCodeSent(true);
     } catch (error) {
       setFormError(getStaffInvitationAcceptErrorMessage(error));
     }
@@ -366,6 +409,46 @@ export default function AcceptStaffInvitationPage() {
             />
             { errors.phone ? (
               <span className={ errorClass }>{ errors.phone }</span>
+            ) : null }
+          </div>
+        ) : null }
+
+        { needsCode ? (
+          <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm text-amber-800">
+              This number already belongs to a RAUT account. Confirm it is
+              yours with a code sent by SMS, and your staff access will be
+              added to that account.
+            </p>
+            <button
+              type="button"
+              onClick={ () => void handleSendCode() }
+              disabled={ sendCode.isPending || accept.isPending || done }
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+            >
+              { sendCode.isPending
+                ? "Sending…"
+                : codeSent
+                  ? "Send a new code"
+                  : "Send code" }
+            </button>
+            { codeSent ? (
+              <label className="block">
+                <span className={ labelClass }>SMS code</span>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={ 8 }
+                  value={ phoneCode }
+                  onChange={ (event) => {
+                    setPhoneCode(event.target.value.replace(/\D/g, ""));
+                    setFormError("");
+                  } }
+                  placeholder="Enter the code"
+                  className={ inputClass }
+                  disabled={ accept.isPending || done }
+                />
+              </label>
             ) : null }
           </div>
         ) : null }

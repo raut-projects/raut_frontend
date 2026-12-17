@@ -9,22 +9,26 @@ import type {
 
 export type LatraSubmissionListParams = {
   submissionType?: LatraSubmissionType | "";
+  vehicleType?: string;
   signal?: AbortSignal;
 };
 
 export type LatraSubmissionStatsParams = {
   days?: number;
+  vehicleType?: string;
   signal?: AbortSignal;
 };
 
 export async function listLatraSubmissions({
   submissionType = "",
+  vehicleType = "",
   signal,
 }: LatraSubmissionListParams = {}) {
   const params: Record<string, string | number> = {};
   if (submissionType && submissionType !== "all") {
     params.submission_type = submissionType;
   }
+  if (vehicleType && vehicleType !== "all") params.vehicle_type = vehicleType;
 
   const data = await apiGet(API_ROUTES.latraSubmissions, { params, signal });
   const rawSubmissions = (data?.submissions ?? data?.items ?? []) as unknown[];
@@ -37,11 +41,17 @@ export async function listLatraSubmissions({
 
 export async function getLatraSubmissionStats({
   days = 30,
+  vehicleType = "",
   signal,
 }: LatraSubmissionStatsParams = {}) {
   const safeDays = Math.min(365, Math.max(1, Number(days) || 30));
   const data = await apiGet(API_ROUTES.latraSubmissionStats, {
-    params: { days: safeDays },
+    params: {
+      days: safeDays,
+      ...(vehicleType && vehicleType !== "all"
+        ? { vehicle_type: vehicleType }
+        : {}),
+    },
     signal,
   });
 

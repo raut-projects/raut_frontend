@@ -12,6 +12,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { polledQueryOptions } from "@/lib/queryClient";
 import {
   acceptStaffInvitation,
+  sendStaffInvitationPhoneCode,
   assignStaffRole,
   cancelStaffInvitation,
   deactivateStaff,
@@ -185,6 +186,13 @@ export function useVerifyStaffInvitation(token: string) {
     enabled: Boolean(token),
     retry: false,
     staleTime: Infinity,
+  });
+}
+
+export function useSendStaffInvitationPhoneCode() {
+  return useMutation({
+    mutationFn: (payload: { token: string; phone: string }) =>
+      sendStaffInvitationPhoneCode(payload),
   });
 }
 

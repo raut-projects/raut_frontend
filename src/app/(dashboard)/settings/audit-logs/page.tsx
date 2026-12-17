@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Activity,
   CalendarDays,
@@ -29,16 +30,21 @@ import {
   AUDIT_CATEGORIES,
   AUDIT_SEVERITY_LABELS,
   AUDIT_SEVERITIES,
-  auditDateKey,
   auditValuesDiffer,
   buildAuditChangeRows,
   downloadAuditLogsCsv,
   formatAuditDateTime,
-  MOCK_AUDIT_LOGS,
   type AuditCategory,
   type AuditLogEntry,
   type AuditSeverity,
 } from "@/lib/auditLogs";
+import { PERMISSIONS } from "@/lib/permissions";
+import { usePermissions } from "@/hooks/usePermissions";
+import {
+  getAuditLogSummary,
+  listAllAuditLogs,
+  listAuditLogs,
+} from "@/services/auditLogs";
 
 const PAGE_SIZE = 10;
 
@@ -152,48 +158,49 @@ function AuditLogsPage() {
   const [page, setPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<AuditLogEntry | null>(null);
 
-  const filteredEntries = useMemo(() => {
-    const term = search.trim().toLowerCase();
+  const { has } = usePermissions();
+  const canExport = has(PERMISSIONS.AUDIT_EXPORT);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
-    return [...MOCK_AUDIT_LOGS]
-      .filter((entry) => {
-        if (category !== "all" && entry.category !== category) return false;
-        if (severity !== "all" && entry.severity !== severity) return false;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-        const entryDate = auditDateKey(entry.occurredAt);
-        if (fromDate && entryDate < fromDate) return false;
-        if (toDate && entryDate > toDate) return false;
+  const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
+  const filters = {
+    search: debouncedSearch,
+    category,
+    severity,
+    fromDate,
+    toDate,
+  };
 
-        if (!term) return true;
+  const listQuery = useQuery({
+    queryKey: ["audit-logs", "list", filters, page],
+    queryFn: ({ signal }) => listAuditLogs(filters, page, PAGE_SIZE, signal),
+    enabled: !invalidDateRange,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
+  const summaryQuery = useQuery({
+    queryKey: ["audit-logs", "summary", filters],
+    queryFn: ({ signal }) => getAuditLogSummary(filters, signal),
+    enabled: !invalidDateRange,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
 
-        return [
-          entry.id,
-          entry.actor,
-          entry.actorEmail,
-          entry.actorRole,
-          entry.category,
-          entry.action,
-          entry.target,
-          entry.targetId,
-          entry.summary,
-          entry.ipAddress,
-        ].some((field) => field.toLowerCase().includes(term));
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
-      );
-  }, [category, fromDate, search, severity, toDate]);
+  const visibleEntries = listQuery.data?.items ?? [];
+  const totalEntries = listQuery.data?.total ?? 0;
 
-  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalEntries / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const visibleEntries = filteredEntries.slice(
-    startIndex,
-    startIndex + PAGE_SIZE,
-  );
-  const rangeStart = filteredEntries.length === 0 ? 0 : startIndex + 1;
-  const rangeEnd = Math.min(startIndex + PAGE_SIZE, filteredEntries.length);
+  const rangeStart = totalEntries === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + PAGE_SIZE, totalEntries);
   const hasFilters = Boolean(
     search.trim() ||
       category !== "all" ||
@@ -201,8 +208,6 @@ function AuditLogsPage() {
       fromDate ||
       toDate,
   );
-  const invalidDateRange = Boolean(fromDate && toDate && fromDate > toDate);
-
   const resetPage = () => setPage(1);
 
   const clearFilters = () => {
@@ -214,17 +219,21 @@ function AuditLogsPage() {
     resetPage();
   };
 
-  const uniqueAdmins = new Set(MOCK_AUDIT_LOGS.map((entry) => entry.actor)).size;
-  const elevatedEvents = MOCK_AUDIT_LOGS.filter(
-    (entry) => entry.severity !== "info",
-  ).length;
-  const criticalEvents = MOCK_AUDIT_LOGS.filter(
-    (entry) => entry.severity === "critical",
-  ).length;
+  const summary = summaryQuery.data;
+  const statValue = (value: number | undefined) =>
+    value === undefined ? "—" : value.toLocaleString("en-TZ");
 
-  const exportCsv = () => {
-    if (!filteredEntries.length) return;
-    downloadAuditLogsCsv(filteredEntries);
+  const exportCsv = async () => {
+    if (!totalEntries || exporting) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      downloadAuditLogsCsv(await listAllAuditLogs(filters));
+    } catch {
+      setExportError("Could not export the audit logs. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -235,8 +244,8 @@ function AuditLogsPage() {
             Audit Logs
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
-            Review administrative activity across Raut. Sample records are for
-            demonstration and do not represent live platform events.
+            Review administrative activity across Raut. Every event is recorded
+            live from the platform.
           </p>
         </div>
         <Button
@@ -244,11 +253,11 @@ function AuditLogsPage() {
           variant="outline"
           size="sm"
           onClick={exportCsv}
-          disabled={filteredEntries.length === 0}
+          disabled={totalEntries === 0 || exporting || !canExport}
           className="h-9 w-full border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto"
         >
           <Download className="size-4" aria-hidden="true" />
-          Export filtered CSV
+          {exporting ? "Exporting..." : "Export filtered CSV"}
         </Button>
       </header>
 
@@ -258,26 +267,26 @@ function AuditLogsPage() {
       >
         <Stat
           label="Recorded events"
-          value={MOCK_AUDIT_LOGS.length.toLocaleString("en-TZ")}
-          note="In this sample dataset"
+          value={statValue(summary?.recordedEvents)}
+          note="Matching the current filters"
           icon={Activity}
         />
         <Stat
           label="Needs attention"
-          value={elevatedEvents.toLocaleString("en-TZ")}
+          value={statValue(summary?.needsAttention)}
           note="Warnings and critical events"
           icon={CircleAlert}
         />
         <Stat
           label="Critical events"
-          value={criticalEvents.toLocaleString("en-TZ")}
+          value={statValue(summary?.criticalEvents)}
           note="Elevated access or safety actions"
           icon={ShieldCheck}
         />
         <Stat
           label="Administrators"
-          value={uniqueAdmins.toLocaleString("en-TZ")}
-          note="Distinct actors in the sample"
+          value={statValue(summary?.administrators)}
+          note="Distinct actors"
           icon={UsersRound}
         />
       </section>
@@ -396,6 +405,12 @@ function AuditLogsPage() {
         )}
       </section>
 
+      {exportError && (
+        <p className="text-sm text-rose-600" role="alert">
+          {exportError}
+        </p>
+      )}
+
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-200 px-4 py-3 sm:px-5">
           <p className="text-xs text-slate-500" aria-live="polite">
@@ -405,9 +420,9 @@ function AuditLogsPage() {
             </span>{" "}
             of{" "}
             <span className="font-semibold text-slate-700">
-              {filteredEntries.length}
+              {totalEntries}
             </span>{" "}
-            event{filteredEntries.length === 1 ? "" : "s"}
+            event{totalEntries === 1 ? "" : "s"}
           </p>
           <p className="text-xs text-slate-400">Newest activity first</p>
         </div>
@@ -421,7 +436,31 @@ function AuditLogsPage() {
               The start date must be on or before the end date.
             </p>
           </div>
-        ) : filteredEntries.length === 0 ? (
+        ) : listQuery.isError ? (
+          <div className="px-4 py-14 text-center">
+            <p className="text-sm font-semibold text-slate-800">
+              Could not load audit events
+            </p>
+            <p className="mt-1 text-sm text-slate-500">
+              {listQuery.error instanceof Error
+                ? listQuery.error.message
+                : "Please try again."}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => listQuery.refetch()}
+              className="mt-4 border-slate-200 bg-white"
+            >
+              Retry
+            </Button>
+          </div>
+        ) : listQuery.isLoading ? (
+          <div className="px-4 py-14 text-center text-sm text-slate-500">
+            Loading audit events...
+          </div>
+        ) : totalEntries === 0 ? (
           <div className="px-4 py-14 text-center">
             <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">
               <Search className="size-4" aria-hidden="true" />

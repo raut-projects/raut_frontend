@@ -502,6 +502,7 @@ export const mapDocument = (document) => {
       document?.admin_name ??
       null,
     reviewNotes:
+      document?.reviewer_notes ??
       document?.review_notes ??
       document?.notes ??
       document?.admin_notes ??

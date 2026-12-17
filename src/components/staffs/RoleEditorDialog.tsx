@@ -49,6 +49,8 @@ export function RoleEditorDialog({
   const toast = useToast();
   const { has } = usePermissions();
   const canManage = has(PERMISSIONS.PLATFORM_ROLES_MANAGE);
+  const isLocked = role?.key === "super_admin";
+  const canEdit = canManage && !isLocked;
   const permissionsQuery = usePermissionCatalog(open && canManage);
   const createMutation = useCreateRbacRole();
   const updateMutation = useUpdateRbacRole();
@@ -114,7 +116,7 @@ export function RoleEditorDialog({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending || !canManage) return;
+    if (pending || !canEdit) return;
 
     const normalizedKey = key
       .trim()
@@ -235,7 +237,7 @@ export function RoleEditorDialog({
             <Button
               type="submit"
               form={formId}
-              disabled={pending || !canManage || Boolean(role && !role.id)}
+              disabled={pending || !canEdit || Boolean(role && !role.id)}
               className="h-auto px-4 py-2 text-sm font-semibold"
             >
             {pending ? "Saving…" : role ? "Save role" : "Create role"}
@@ -252,7 +254,7 @@ export function RoleEditorDialog({
               onChange={(event) => setName(event.target.value)}
               placeholder="Regional Support Lead"
               className={inputClass}
-              disabled={!canManage}
+              disabled={!canEdit}
             />
           </label>
           <label className="block">
@@ -262,7 +264,7 @@ export function RoleEditorDialog({
               onChange={(event) => setKey(event.target.value)}
               placeholder="regional_support_lead"
               className={`${inputClass} font-mono`}
-              disabled={!canManage || Boolean(role)}
+              disabled={!canEdit || Boolean(role)}
             />
           </label>
         </div>
@@ -275,9 +277,16 @@ export function RoleEditorDialog({
             placeholder="What this role is responsible for."
             rows={2}
             className={inputClass}
-            disabled={!canManage}
+            disabled={!canEdit}
           />
         </label>
+
+        {isLocked ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            The super admin role always holds every permission and cannot be
+            edited. This protects against anyone locking themselves out.
+          </div>
+        ) : null}
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
           <span className="font-semibold text-slate-700">
@@ -335,7 +344,7 @@ export function RoleEditorDialog({
                         onCheckedChange={(next) =>
                           togglePermission(permission.code, Boolean(next))
                         }
-                        disabled={!canManage}
+                        disabled={!canEdit}
                         className="mt-0.5"
                       />
                       <span className="min-w-0">
@@ -361,7 +370,7 @@ export function RoleEditorDialog({
                             [permission.code]: event.target.value,
                           }))
                         }
-                        disabled={!canManage}
+                        disabled={!canEdit}
                         className={scopeClass}
                         aria-label={`Scope for ${permission.code}`}
                       >

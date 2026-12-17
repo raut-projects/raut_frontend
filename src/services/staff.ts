@@ -363,6 +363,18 @@ export async function verifyStaffInvitation(
  * Accepts an emailed invitation. Only fields the invite requires are sent;
  * the backend creates or matches the account and assigns the invited role.
  */
+export async function sendStaffInvitationPhoneCode(input: {
+  token: string;
+  phone: string;
+}): Promise<string> {
+  const payload = await request(API_ROUTES.staffInvitationPhoneCode, {
+    method: "POST",
+    body: { token: input.token.trim(), phone: input.phone },
+    auth: false,
+  });
+  return envelopeMessage(payload) || "Code sent.";
+}
+
 export async function acceptStaffInvitation(
   input: AcceptStaffInvitationPayload,
 ): Promise<AcceptStaffInvitationResult> {
@@ -375,6 +387,7 @@ export async function acceptStaffInvitation(
     body.current_password = input.current_password;
   }
   if (input.phone !== undefined) body.phone = input.phone;
+  if (input.phone_otp) body.phone_otp = input.phone_otp;
   if (input.password !== undefined) body.password = input.password;
   if (input.password_confirmation !== undefined) {
     body.password_confirmation = input.password_confirmation;

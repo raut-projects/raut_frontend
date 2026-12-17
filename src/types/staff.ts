@@ -121,6 +121,7 @@ export type StaffInvitationVerification = {
 export type AcceptStaffInvitationPayload = {
   token: string;
   phone?: string | null;
+  phone_otp?: string | null;
   current_password?: string | null;
   change_password?: boolean;
   password?: string | null;

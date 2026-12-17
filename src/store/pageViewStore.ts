@@ -27,6 +27,7 @@ type PageViewValues = {
     driverId: string;
     from: string;
     to: string;
+    vehicleType: string;
     page: number;
   };
   drivers: {
@@ -37,6 +38,7 @@ type PageViewValues = {
     joinedTo: string;
     hasIssues: string;
     payoutPending: string;
+    vehicleType: string;
     page: number;
   };
   payouts: {
@@ -45,6 +47,7 @@ type PageViewValues = {
     driverId: string;
     from: string;
     to: string;
+    vehicleType: string;
     page: number;
   };
   transactions: {
@@ -88,6 +91,7 @@ type PageViewValues = {
     rideId: string;
     issuesOnly: boolean;
     viewMode: string;
+    vehicleType: string;
   };
 };
 
@@ -122,6 +126,7 @@ function createInitialViews(): PageViewValues {
       driverId: "",
       from: "",
       to: "",
+      vehicleType: "all",
       page: 1,
     },
     drivers: {
@@ -132,6 +137,7 @@ function createInitialViews(): PageViewValues {
       joinedTo: "",
       hasIssues: "all",
       payoutPending: "all",
+      vehicleType: "all",
       page: 1,
     },
     payouts: {
@@ -140,6 +146,7 @@ function createInitialViews(): PageViewValues {
       driverId: "",
       from: "",
       to: "",
+      vehicleType: "all",
       page: 1,
     },
     transactions: {
@@ -183,6 +190,7 @@ function createInitialViews(): PageViewValues {
       rideId: "",
       issuesOnly: false,
       viewMode: "both",
+      vehicleType: "all",
     },
   };
 }

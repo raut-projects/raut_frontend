@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from "@/lib/vehicleTypes";
 import Link from "next/link";
 import { EllipsisVertical, FileCheck2, FileDown } from "lucide-react";
 import {
@@ -135,6 +136,10 @@ function Payouts() {
   const [driverId, setDriverId] = usePageViewField("payouts", "driverId");
   const [from, setFrom] = usePageViewField("payouts", "from");
   const [to, setTo] = usePageViewField("payouts", "to");
+  const [vehicleType, setVehicleType] = usePageViewField(
+    "payouts",
+    "vehicleType",
+  );
   const [page, setPage] = usePageViewField("payouts", "page");
   const [viewTarget, setViewTarget] = useState(null);
   const [approveTarget, setApproveTarget] = useState(null);
@@ -144,7 +149,16 @@ function Payouts() {
   const [retryTarget, setRetryTarget] = useState(null);
   const toast = useToast();
 
-  const params = { status, method, driverId, from, to, page, limit: PAGE_SIZE };
+  const params = {
+    status,
+    method,
+    driverId,
+    from,
+    to,
+    vehicleType,
+    page,
+    limit: PAGE_SIZE,
+  };
 
   const {
     data,
@@ -282,6 +296,23 @@ function Payouts() {
             <option value="mpesa">M-Pesa</option>
             <option value="bank">Bank transfer</option>
             <option value="cash">Cash</option>
+          </select>
+
+          <select
+            value={ vehicleType }
+            onChange={ (event) => {
+              setVehicleType(event.target.value);
+              setPage(1);
+            } }
+            aria-label="Filter payouts by vehicle type"
+            className={ controlClass }
+          >
+            <option value="all">All vehicles</option>
+            { VEHICLE_TYPES.map((type) => (
+              <option key={ type } value={ type }>
+                { VEHICLE_TYPE_LABELS[type] }
+              </option>
+            )) }
           </select>
 
           <select

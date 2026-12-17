@@ -62,17 +62,19 @@ export const queryKeys = {
   dashboard: {
     all: ["dashboard"],
     stats: ["dashboard", "stats"],
+    statsFor: (vehicleType) => ["dashboard", "stats", vehicleType ?? "all"],
     alerts: ["dashboard", "alerts"],
     hourlyRevenue: (date) => ["dashboard", "hourly-revenue", date ?? "today"],
     health: ["dashboard", "health"],
     mapRides: ["dashboard", "map-rides"],
-    byRange: (range, compare) => [
+    byRange: (range, compare, vehicleType) => [
       "dashboard",
       range.startStr,
       range.endStr,
       range.granularity,
       range.daysBack,
       compare,
+      vehicleType ?? "all",
     ],
   },
   notifications: {
@@ -81,7 +83,12 @@ export const queryKeys = {
   latra: {
     all: ["latra"],
     submissions: (params) => ["latra", "submissions", params],
-    submissionStats: (days) => ["latra", "submissionStats", days],
+    submissionStats: (days, vehicleType) => [
+      "latra",
+      "submissionStats",
+      days,
+      vehicleType ?? "all",
+    ],
     levy: {
       all: ["latra", "levy"],
       outstanding: ["latra", "levy", "outstanding"],

@@ -30,6 +30,7 @@ import { ReasonDialog } from "@/components/reasonDialog";
 
 import { useRideSummary, useRides } from "@/hooks/useRides";
 import { useDrivers } from "@/hooks/useDrivers";
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from "@/lib/vehicleTypes";
 import { useCancelRide, useSubmitTripToLatra, useSubmitTripsToLatra } from "@/hooks/useAdminActions";
 import { usePageViewField } from "@/store/pageViewStore";
 import { useClampPage } from "@/hooks/useClampPage";
@@ -70,6 +71,7 @@ function Rides() {
   const [driverId, setDriverId] = usePageViewField("rides", "driverId");
   const [from, setFrom] = usePageViewField("rides", "from");
   const [to, setTo] = usePageViewField("rides", "to");
+  const [vehicleType, setVehicleType] = usePageViewField("rides", "vehicleType");
   const [page, setPage] = usePageViewField("rides", "page");
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
@@ -81,6 +83,7 @@ function Rides() {
     driverId,
     from,
     to,
+    vehicleType,
     page,
     limit: PAGE_SIZE,
     hasDispute: onlyDisputed,
@@ -245,6 +248,23 @@ function Rides() {
             { drivers.map((driver) => (
               <option key={ driver.id } value={ driver.id }>
                 { driver.name }
+              </option>
+            )) }
+          </select>
+
+          <select
+            value={ vehicleType }
+            onChange={ (event) => {
+              setVehicleType(event.target.value);
+              resetPage();
+            } }
+            aria-label="Filter rides by vehicle type"
+            className={ controlClass }
+          >
+            <option value="all">All vehicles</option>
+            { VEHICLE_TYPES.map((type) => (
+              <option key={ type } value={ type }>
+                { VEHICLE_TYPE_LABELS[type] }
               </option>
             )) }
           </select>
