@@ -76,6 +76,7 @@ export const API_ROUTES = {
   staffInvitations: "/staff/invitations",
   staffInvitationVerify: "/staff/invitations/verify",
   staffInvitationAccept: "/staff/invitations/accept",
+  staffInvitationPhoneCode: "/staff/invitations/phone-code",
   staffInvitationCancel: (invitationId: string) =>
     `/staff/invitations/${encodeURIComponent(invitationId)}/cancel`,
   staffInvitationResend: (invitationId: string) =>

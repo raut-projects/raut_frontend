@@ -176,7 +176,7 @@ export default function RolesPage() {
                           className="h-auto border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                         >
                           <Pencil className="size-3.5" aria-hidden="true" />
-                          Edit
+                          {role.key === "super_admin" ? "View" : "Edit"}
                         </Button>
                       </Can>
                     </TableCell>

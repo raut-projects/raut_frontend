@@ -169,6 +169,9 @@ export function getStaffInvitationVerifyErrorMessage(error: unknown): string {
   return "We couldn't verify this invitation. Please try again.";
 }
 
+const INVITATION_SAFE_MESSAGE =
+  /phone number|RAUT account|another account|multiple accounts|OTP|verify/i;
+
 /**
  * Maps a staff invitation acceptance failure to a user-facing message.
  */
@@ -184,12 +187,24 @@ export function getStaffInvitationAcceptErrorMessage(error: unknown): string {
     return "We couldn't reach the server. Check your internet connection and try again.";
   }
 
+  if (status === 401 && /otp/i.test(rawMessage)) {
+    return rawMessage;
+  }
+
   if (status === 401 || status === 403) {
     return "The current password is incorrect.";
   }
 
   if (status === 404 || status === 410) {
     return "This invitation link is invalid or has expired.";
+  }
+
+  if (
+    (status === 409 || status === 422) &&
+    rawMessage.length < 160 &&
+    INVITATION_SAFE_MESSAGE.test(rawMessage)
+  ) {
+    return rawMessage.trim();
   }
 
   if (status === 400 || status === 409 || status === 422) {

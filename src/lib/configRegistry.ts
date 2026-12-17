@@ -410,7 +410,9 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   money("ride.no_show_cancellation_fee_tzs", "No-show cancellation fee"),
   money("ride.waiting_charge_per_minute_tzs", "Waiting charge per minute"),
   toggle("ride.cancellation_fee", "Cancellation fee"),
-  money("ride.cancellation_fee", "Cancellation fee amount"),
+  money("ride.cancellation_fee", "Cancellation fee amount", undefined, {
+    valueKey: "tzs",
+  }),
   field({
     key: "ride.cancellation_fee",
     label: "Driver-late free-cancel window",
@@ -421,7 +423,9 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
     step: 1,
   }),
   toggle("ride.no_show_fee", "No-show fee"),
-  money("ride.no_show_fee", "No-show fee amount"),
+  money("ride.no_show_fee", "No-show fee amount", undefined, {
+    valueKey: "tzs",
+  }),
   toggle("ride.pickup_wait", "Pickup wait charges"),
   field({
     key: "ride.pickup_wait",
@@ -434,14 +438,14 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "ride.pickup_wait",
-    label: "Charge step",
+    label: "Wait charge interval",
     type: "number",
     unit: "minutes",
     valueKey: "step_minutes",
     min: 0,
     step: 1,
   }),
-  money("ride.pickup_wait", "Charge per step", undefined, {
+  money("ride.pickup_wait", "Wait charge per interval", undefined, {
     valueKey: "step_tzs",
   }),
   money("ride.pickup_wait", "Maximum wait charge", undefined, {
@@ -477,14 +481,14 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "ride.trip_stops",
-    label: "Charge step",
+    label: "Stop charge interval",
     type: "number",
     unit: "minutes",
     valueKey: "step_minutes",
     min: 0,
     step: 1,
   }),
-  money("ride.trip_stops", "Charge per step", undefined, {
+  money("ride.trip_stops", "Stop charge per interval", undefined, {
     valueKey: "step_tzs",
   }),
   money("ride.trip_stops", "Maximum stop charge", undefined, {
@@ -523,7 +527,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   // App updates.
   field({
     key: "app_update.driver.android",
-    label: "Minimum supported build",
+    label: "Driver app - Minimum supported build",
     type: "number",
     unit: "count",
     valueKey: "min_build",
@@ -532,7 +536,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.driver.android",
-    label: "Latest build",
+    label: "Driver app - Latest build",
     type: "number",
     unit: "count",
     valueKey: "latest_build",
@@ -541,19 +545,19 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.driver.android",
-    label: "Update message",
+    label: "Driver app - Update message",
     type: "text",
     valueKey: "message",
   }),
   field({
     key: "app_update.driver.android",
-    label: "Force update message",
+    label: "Driver app - Force update message",
     type: "text",
     valueKey: "force_message",
   }),
   field({
     key: "app_update.rider.android",
-    label: "Minimum supported build",
+    label: "Rider app - Minimum supported build",
     type: "number",
     unit: "count",
     valueKey: "min_build",
@@ -562,7 +566,7 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.rider.android",
-    label: "Latest build",
+    label: "Rider app - Latest build",
     type: "number",
     unit: "count",
     valueKey: "latest_build",
@@ -571,13 +575,13 @@ const CONFIG_FIELD_LIST: ConfigFieldSpec[] = [
   }),
   field({
     key: "app_update.rider.android",
-    label: "Update message",
+    label: "Rider app - Update message",
     type: "text",
     valueKey: "message",
   }),
   field({
     key: "app_update.rider.android",
-    label: "Force update message",
+    label: "Rider app - Force update message",
     type: "text",
     valueKey: "force_message",
   }),
@@ -654,7 +658,7 @@ export const CONFIG_FIELDS: Record<string, ConfigFieldSpec> =
 
 const CONFIG_FIELD_SPECS: Record<string, ConfigFieldSpec[]> = (() => {
   const grouped: Record<string, ConfigFieldSpec[]> = {};
-  for (const spec of Object.values(CONFIG_FIELDS)) {
+  for (const spec of CONFIG_FIELD_LIST) {
     (grouped[spec.key] ??= []).push(spec);
   }
   return grouped;
