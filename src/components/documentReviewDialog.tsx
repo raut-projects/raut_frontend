@@ -36,23 +36,36 @@ const choiceClass =
 const inputClass =
   "h-4 w-4 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
-function checklistNotes({ quality, details, matches, authenticity, notes }) {
-  const lines = [
-    "Document review checklist",
-    `Photo quality: ${quality}`,
-    `Visible details: ${detailOptions
-      .filter(([key]) => details[key])
-      .map(([, label]) => label)
-      .join(", ") || "None marked"}`,
-    `Information matches: ${matchingOptions
-      .filter(([key]) => matches[key])
-      .map(([, label]) => label)
-      .join(", ") || "None marked"}`,
-    `Authenticity: ${authenticity}`,
-  ];
+const EXPIRY_DOCUMENT_TYPES = ["license", "insurance"];
 
-  if (notes.trim()) lines.push(`Reviewer notes: ${notes.trim()}`);
-  return lines.join("\n");
+function buildReview({ quality, details, matches, authenticity, notes, expiresAt }) {
+  const review: Record<string, unknown> = {
+    checklist: {
+      photo_quality: quality || null,
+      id_details_visible: {
+        name: Boolean(details.name),
+        id_number: Boolean(details.idNumber),
+        photo: Boolean(details.photo),
+        expiry_date: Boolean(details.expiryDate),
+      },
+      information_matches: {
+        name_matches_registration: Boolean(matches.nameMatches),
+        id_format_valid: Boolean(matches.idFormatValid),
+      },
+      authenticity: authenticity || null,
+    },
+  };
+
+  if (notes.trim()) review.reviewer_notes = notes.trim();
+  if (details.expiryDate && expiresAt) review.expires_at = expiresAt;
+  return review;
+}
+
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 export default function DocumentReviewDialog({
@@ -72,10 +85,11 @@ export default function DocumentReviewDialog({
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [quality, setQuality] = useState("");
-  const [details, setDetails] = useState({});
-  const [matches, setMatches] = useState({});
+  const [details, setDetails] = useState<Record<string, boolean>>({});
+  const [matches, setMatches] = useState<Record<string, boolean>>({});
   const [authenticity, setAuthenticity] = useState("");
   const [notes, setNotes] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
   const [downloading, setDownloading] = useState(false);
   const touchStartDistance = useRef(null);
   const touchStartZoom = useRef(1);
@@ -157,9 +171,39 @@ export default function DocumentReviewDialog({
     }
   };
 
+  const needsExpiry = EXPIRY_DOCUMENT_TYPES.includes(String(document.type ?? ""));
+  const expiryReady =
+    !needsExpiry || (Boolean(details.expiryDate) && Boolean(expiresAt) && expiresAt >= todayIso());
+  const isSuspicious = authenticity === "suspicious";
+  const canApprove =
+    !pending &&
+    !document.isApproved &&
+    Boolean(quality) &&
+    Boolean(authenticity) &&
+    !isSuspicious &&
+    expiryReady;
+
   const approve = () => {
-    if (!quality || !authenticity || pending) return;
-    onApprove(document.id, checklistNotes({ quality, details, matches, authenticity, notes }));
+    if (!canApprove) return;
+    onApprove(
+      document.id,
+      buildReview({ quality, details, matches, authenticity, notes, expiresAt }),
+    );
+  };
+
+  const reject = () => {
+    if (pending) return;
+    onReject(
+      document,
+      buildReview({
+        quality,
+        details,
+        matches,
+        authenticity,
+        notes,
+        expiresAt: needsExpiry ? expiresAt : "",
+      }),
+    );
   };
 
   const handleTouchStart = (event) => {
@@ -477,6 +521,27 @@ export default function DocumentReviewDialog({
                 </div>
               </fieldset>
 
+              {needsExpiry && (
+                <label className="block">
+                  <span className="mb-2 block text-xs font-semibold text-slate-700">
+                    Expiry date on the document
+                  </span>
+                  <input
+                    type="date"
+                    value={expiresAt}
+                    min={todayIso()}
+                    onChange={(event) => setExpiresAt(event.target.value)}
+                    disabled={pending || !details.expiryDate}
+                    className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50"
+                  />
+                  <span className="mt-1 block text-xs text-slate-500">
+                    {details.expiryDate
+                      ? "Required to approve. An expired document must be rejected."
+                      : "Tick \"Expiry date\" above, then enter the date shown."}
+                  </span>
+                </label>
+              )}
+
               <label className="block">
                 <span className="mb-2 block text-xs font-semibold text-slate-700">
                   Reviewer notes
@@ -500,18 +565,29 @@ export default function DocumentReviewDialog({
               <>
                   <Button
                     type="submit"
-                    disabled={pending || !quality || !authenticity}
+                    disabled={!canApprove}
+                    title={
+                      document.isApproved
+                        ? "This document is already approved."
+                        : isSuspicious
+                          ? "A suspicious document can only be rejected."
+                          : undefined
+                    }
                   >
                     <Check aria-hidden="true" />
-                    {pending ? "Approving…" : "Approve"}
+                    {pending
+                      ? "Saving…"
+                      : document.isRejected
+                        ? "Approve instead"
+                        : "Approve"}
                   </Button>
                   <Button
                     type="button"
                     variant="destructive"
                     disabled={pending}
-                    onClick={() => onReject(document)}
+                    onClick={reject}
                   >
-                    Reject
+                    {document.isApproved ? "Reject (undo approval)" : "Reject"}
                   </Button>
                   <Button
                     type="button"
@@ -524,7 +600,19 @@ export default function DocumentReviewDialog({
                 </>
               {document.isApproved && (
                 <p className="text-xs text-slate-500">
-                  This document has already been approved.
+                  This document is already approved. Rejecting it sends the
+                  driver back to pending.
+                </p>
+              )}
+              {document.isRejected && document.rejectionReason && (
+                <p className="text-xs text-rose-700">
+                  Rejected: {document.rejectionReason}. You can still approve
+                  it if it was a mistake.
+                </p>
+              )}
+              {isSuspicious && !document.isApproved && (
+                <p className="text-xs text-amber-700">
+                  Suspicious documents can only be rejected.
                 </p>
               )}
 

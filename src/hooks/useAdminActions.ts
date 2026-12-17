@@ -397,11 +397,11 @@ export const useApproveDocument = () =>
   useAction({
     mutationFn: ({
       documentId,
-      notes,
+      review,
     }: {
       documentId: string | number;
-      notes?: string;
-    }) => approveDocument(documentId, notes),
+      review?: Record<string, unknown>;
+    }) => approveDocument(documentId, review),
     successMessage: "Document approved.",
     invalidate: [queryKeys.documents.all, ...DRIVER_CACHE],
   });
@@ -419,10 +419,12 @@ export const useRejectDocument = () =>
     mutationFn: ({
       documentId,
       reason,
+      review,
     }: {
       documentId: string | number;
       reason: string;
-    }) => rejectDocument(documentId, reason),
+      review?: Record<string, unknown>;
+    }) => rejectDocument(documentId, reason, review),
     successMessage: "Document rejected.",
     invalidate: [queryKeys.documents.all, ...DRIVER_CACHE],
   });

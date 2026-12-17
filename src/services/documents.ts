@@ -47,13 +47,16 @@ export async function listDriverDocuments(
  * PUT /drivers/documents/:documentId/approve with `{ notes }` or an empty body.
  * Returns the unwrapped response payload. Throws ApiError on failure.
  */
-export const approveDocument = (documentId, notes) =>
-  apiPut(`${API_ROUTES.documents}/${documentId}/approve`, notes ? { notes } : {})
+export const approveDocument = (documentId, review = {}) =>
+  apiPut(`${API_ROUTES.documents}/${documentId}/approve`, review ?? {})
 
 /**
  * Rejects a document with a reviewer reason.
  * PUT /drivers/documents/:documentId/reject with `{ reason }`.
  * Returns the unwrapped response payload. Throws ApiError on failure.
  */
-export const rejectDocument = (documentId, reason) =>
-  apiPut(`${API_ROUTES.documents}/${documentId}/reject`, { reason })
+export const rejectDocument = (documentId, reason, review = {}) =>
+  apiPut(`${API_ROUTES.documents}/${documentId}/reject`, {
+    ...(review ?? {}),
+    reason,
+  })

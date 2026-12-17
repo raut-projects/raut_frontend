@@ -724,6 +724,7 @@ function DriverDetailsPage() {
   const [, setRidesPage] = usePageViewField("rides", "page");
   const [, setPayoutsPage] = usePageViewField("payouts", "page");
   const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReview, setRejectReview] = useState<Record<string, unknown> | null>(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
@@ -1868,7 +1869,11 @@ function DriverDetailsPage() {
                               disabled={ documentMutationPending }
                               onClick={ () => setReviewTarget(document) }
                             >
-                              Review
+                              { document.isApproved
+                                ? "View"
+                                : document.isRejected
+                                  ? "Re-review"
+                                  : "Review" }
                               <ArrowUpRight aria-hidden="true" />
                             </Button>
                           </Can>
@@ -2126,19 +2131,20 @@ function DriverDetailsPage() {
             open
             document={ reviewTarget }
             onClose={ closeDocumentReview }
-            onApprove={ (documentId, notes) =>
+            onApprove={ (documentId, review) =>
               (
                 approveDocument.mutate as unknown as (
-                  variables: { documentId: string; notes: string },
+                  variables: { documentId: string; review: Record<string, unknown> },
                   options: { onSuccess: () => void },
                 ) => void
               )(
-                { documentId, notes },
+                { documentId, review },
                 { onSuccess: () => setReviewTarget(null) },
               )
             }
-            onReject={ (document) => {
+            onReject={ (document, review) => {
               setReviewTarget(null);
+              setRejectReview(review ?? null);
               setRejectTarget(document);
             } }
             pending={ documentMutationPending }
@@ -2241,8 +2247,13 @@ function DriverDetailsPage() {
               rejectDocument.mutateAsync as unknown as (variables: {
                 documentId: string;
                 reason: string;
+                review?: Record<string, unknown>;
               }) => Promise<unknown>
-            )({ documentId: rejectTarget.id, reason });
+            )({
+              documentId: rejectTarget.id,
+              reason,
+              review: rejectReview ?? undefined,
+            });
             setRejectTarget(null);
           } }
         />
